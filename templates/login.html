@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — RCE Smart Outdoor LED Information Board</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-body">
+  <div class="login-wrapper">
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-logo-container">
+          <img src="{{ url_for('static', filename='images/college_logo.svg') }}" 
+               alt="Ramachandra College of Engineering Logo" 
+               class="login-college-logo"
+               onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/college_logo.png') }}';">
+        </div>
+        <h1 class="login-title">RAMACHANDRA</h1>
+        <h2 class="login-subtitle">COLLEGE OF ENGINEERING</h2>
+        <p class="login-campus-meta">Vatluru, Eluru, Andhra Pradesh | NAAC 'A' Grade</p>
+        <div class="login-system-badge">
+          <i class="fa-solid fa-microchip"></i> Outdoor LED Display Admin Portal
+        </div>
+      </div>
+
+      <!-- Flash Messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">
+              <i class="fa-solid {% if category == 'success' %}fa-circle-check{% elif category == 'danger' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %}"></i>
+              <span>{{ message }}</span>
+            </div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <form action="{{ url_for('login') }}" method="POST" class="login-form">
+        <div class="form-group">
+          <label for="username"><i class="fa-solid fa-user-shield"></i> Username</label>
+          <div class="input-with-icon">
+            <input type="text" id="username" name="username" class="form-control" placeholder="Enter admin username" required autofocus value="admin">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="password"><i class="fa-solid fa-lock"></i> Password</label>
+          <div class="input-with-icon">
+            <input type="password" id="password" name="password" class="form-control" placeholder="Enter admin password" required value="admin123">
+          </div>
+        </div>
+
+        <div class="login-hints">
+          <span><i class="fa-solid fa-circle-info"></i> Default prototype credentials: <code>admin</code> / <code>admin123</code></span>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block btn-login">
+          <i class="fa-solid fa-right-to-bracket"></i> Sign In to Dashboard
+        </button>
+      </form>
+
+      <div class="login-footer">
+        <p>Project: Smart Outdoor LED Information Board</p>
+        <p class="text-muted">Department of Electronics & Communication Engineering / CSE</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+

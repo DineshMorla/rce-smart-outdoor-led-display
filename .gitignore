@@ -1,0 +1,82 @@
+# ==============================================================================
+# RCE Smart Outdoor LED Display Board - Git Ignore Configuration
+# ==============================================================================
+
+# Environment variable & Secret files (Keep secrets private)
+.env
+.env.*
+*.env
+!.env.example
+*.pem
+*.key
+*.cert
+*.crt
+*.p12
+*.pfx
+secrets.*
+credentials.*
+*.secret
+
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Local SQLite databases & instance folder (Ephemeral local runtime state)
+instance/
+instance/*
+*.db
+*.sqlite
+*.sqlite3
+
+# Log files and system dumps
+*.log
+logs/
+*.tmp
+*.bak
+*.swp
+
+# Exported user report downloads (generated on demand)
+*.xlsx
+*.xls
+*.csv
+
+# Vercel deployment cache and artifacts
+.vercel/
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE & Editor configurations
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace

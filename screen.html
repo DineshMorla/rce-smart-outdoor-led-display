@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAMACHANDRA COLLEGE OF ENGINEERING — Outdoor LED Display</title>
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/rce_emblem.svg') }}">
+
+  <!-- Google Fonts: Montserrat & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    /* ==========================================================================
+       RCE OUTDOOR DISPLAY BOARD - EXACT REPLICA THEME
+       Ramachandra College of Engineering (Autonomous)
+       Architectural Light Slate & Burnt Terracotta Palette
+       ========================================================================== */
+    :root {
+      --bg-canvas: #F5F6F8;
+      --card-bg: #FFFFFF;
+      --terracotta: #D9531E;
+      --terracotta-dark: #BF4110;
+      --terracotta-light: rgba(217, 83, 30, 0.12);
+      --border-color: #F0C4B0;
+      --border-subtle: #E8DDD8;
+      --text-main: #1E242B;
+      --text-muted: #7A8594;
+      --text-secondary: #525C6A;
+      --card-radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-canvas);
+      overflow: hidden;
+      font-family: 'Montserrat', 'Inter', -apple-system, sans-serif;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Screen Canvas - Full 16:9 Outdoor Display Container */
+    .screen-canvas {
+      width: 100vw;
+      height: 100vh;
+      max-width: 100%;
+      max-height: 100%;
+      background-color: var(--bg-canvas);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 2.8vh 3.5vw 2.2vh 3.5vw;
+      position: relative;
+    }
+
+    /* ==========================================================================
+       1. TOP HEADER SECTION
+       ========================================================================== */
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 1.5vh;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 1.4rem;
+    }
+
+    .college-emblem-img {
+      width: 64px;
+      height: 64px;
+      object-fit: contain;
+      filter: drop-shadow(0 2px 4px rgba(217, 83, 30, 0.15));
+    }
+
+    .college-branding-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .college-title-main {
+      font-size: 2.3rem;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      color: var(--terracotta);
+      line-height: 1.1;
+    }
+
+    .college-title-sub {
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 2px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .header-divider {
+      width: 1px;
+      height: 52px;
+      background-color: #E2E8F0;
+      margin: 0 1rem;
+    }
+
+    .header-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      text-align: right;
+    }
+
+    .date-label {
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .time-digits {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 2.7rem;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--terracotta);
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+
+    /* ==========================================================================
+       2. METRIC CARDS ROW (4 CARDS)
+       ========================================================================== */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.8vw;
+      margin: 1.2vh 0;
+    }
+
+    .metric-card {
+      background: var(--card-bg);
+      border: 1.6px solid var(--border-color);
+      border-radius: var(--card-radius);
+      padding: 2.2vh 1.8vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 22vh;
+      box-shadow: 0 4px 16px rgba(217, 83, 30, 0.03);
+      position: relative;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .metric-card:hover {
+      box-shadow: 0 6px 20px rgba(217, 83, 30, 0.07);
+    }
+
+    .metric-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .metric-icon-box {
+      font-size: 1.25rem;
+      color: var(--terracotta);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .metric-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .metric-value-box {
+      margin: 1vh 0;
+      display: flex;
+      align-items: baseline;
+      color: var(--terracotta);
+    }
+
+    .metric-value-digits {
+      font-size: 3.5rem;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.5px;
+    }
+
+    .metric-value-unit {
+      font-size: 1.8rem;
+      font-weight: 700;
+      margin-left: 0.35rem;
+    }
+
+    .metric-value-condition {
+      font-size: 2.1rem;
+      font-weight: 800;
+      line-height: 1.1;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      word-break: break-word;
+    }
+
+    .metric-subtext {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    /* ==========================================================================
+       3. 3-HOUR AI FORECAST BANNER
+       ========================================================================== */
+    .forecast-strip {
+      background: var(--card-bg);
+      border: 1.6px solid var(--border-color);
+      border-radius: 14px;
+      padding: 1.3vh 1.8vw;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0.8vh 0;
+      box-shadow: 0 2px 10px rgba(217, 83, 30, 0.02);
+    }
+
+    .forecast-left {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+    }
+
+    .forecast-badge {
+      background-color: var(--terracotta);
+      color: #FFFFFF;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      padding: 0.45rem 1rem;
+      border-radius: 20px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      text-transform: uppercase;
+      box-shadow: 0 2px 6px rgba(217, 83, 30, 0.25);
+    }
+
+    .forecast-temp-text {
+      font-size: 1.05rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .forecast-temp-val {
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .forecast-trend-val {
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 0.2rem;
+    }
+
+    .forecast-right {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .forecast-rain-label {
+      font-size: 0.95rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .forecast-rain-pill {
+      background-color: var(--terracotta-light);
+      color: var(--terracotta);
+      font-size: 0.92rem;
+      font-weight: 800;
+      padding: 0.35rem 0.9rem;
+      border-radius: 14px;
+    }
+
+    /* ==========================================================================
+       4. CAMPUS ANNOUNCEMENTS CARD
+       ========================================================================== */
+    .announcement-card {
+      background: var(--card-bg);
+      border: 1.6px solid var(--border-color);
+      border-radius: var(--card-radius);
+      padding: 1.8vh 1.8vw;
+      display: flex;
+      align-items: center;
+      gap: 1.4rem;
+      margin: 1vh 0;
+      box-shadow: 0 4px 14px rgba(217, 83, 30, 0.03);
+    }
+
+    .announcement-icon-bubble {
+      width: 52px;
+      height: 52px;
+      min-width: 52px;
+      background-color: var(--terracotta);
+      color: #FFFFFF;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      box-shadow: 0 3px 8px rgba(217, 83, 30, 0.25);
+    }
+
+    .announcement-content-block {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .announcement-meta-row {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .announcement-category-label {
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 1.2px;
+      color: var(--terracotta);
+      text-transform: uppercase;
+    }
+
+    .announcement-event-tag {
+      background-color: var(--terracotta);
+      color: #FFFFFF;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      padding: 0.2rem 0.6rem;
+      border-radius: 10px;
+      text-transform: uppercase;
+    }
+
+    .announcement-topic {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .announcement-secondary-pill {
+      background: rgba(100, 116, 139, 0.12);
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 0.2rem 0.7rem;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-left: 0.5rem;
+    }
+
+    .announcement-main-text {
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ==========================================================================
+       5. FOOTER STATUS BAR
+       ========================================================================== */
+    .screen-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.6vh 0.2vw 0 0.2vw;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #94A3B8;
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .footer-mode-pill {
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .footer-admin-link {
+      color: #94A3B8;
+      text-decoration: none;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: color 0.2s ease;
+    }
+
+    .footer-admin-link:hover {
+      color: var(--terracotta);
+    }
+
+    /* Kiosk Fullscreen Trigger */
+    .kiosk-btn {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.8);
+      border: 1px solid #CBD5E1;
+      color: #64748B;
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.3;
+      transition: opacity 0.2s, background 0.2s;
+      z-index: 999;
+    }
+    .kiosk-btn:hover {
+      opacity: 1;
+      background: #FFFFFF;
+      color: var(--terracotta);
+    }
+  </style>
+</head>
+<body>
+
+  <main class="screen-canvas" id="screenCanvas">
+
+    <!-- 1. Header: Branding & Clock -->
+    <header class="header-row">
+      <div class="header-left">
+        <img src="{{ url_for('static', filename='images/rce_emblem.svg') }}" alt="RCE Logo" class="college-emblem-img">
+        <div class="college-branding-text">
+          <h1 class="college-title-main" id="screenCollegeName">RAMACHANDRA</h1>
+          <p class="college-title-sub" id="screenCollegeSub">COLLEGE OF ENGINEERING</p>
+        </div>
+      </div>
+
+      <div class="header-divider"></div>
+
+      <div class="header-right">
+        <div class="date-label" id="screenDateText">FRIDAY, 16 OCTOBER 2026</div>
+        <div class="time-digits" id="screenTimeDigits">10:53:24 PM</div>
+      </div>
+    </header>
+
+    <!-- 2. Four Metric Cards Row -->
+    <section class="metrics-row">
+      <!-- Card 1: Temperature -->
+      <article class="metric-card" id="cardTemp">
+        <div class="metric-header">
+          <div class="metric-icon-box"><i class="fa-solid fa-temperature-three-quarters"></i></div>
+          <span class="metric-title">TEMPERATURE</span>
+        </div>
+        <div class="metric-value-box">
+          <span class="metric-value-digits" id="valTemp">25.1</span>
+          <span class="metric-value-unit">°C</span>
+        </div>
+        <div class="metric-subtext">
+          Barometer: <span id="valBarometer">1007</span> hPa
+        </div>
+      </article>
+
+      <!-- Card 2: Humidity -->
+      <article class="metric-card" id="cardHum">
+        <div class="metric-header">
+          <div class="metric-icon-box"><i class="fa-solid fa-droplet"></i></div>
+          <span class="metric-title">HUMIDITY</span>
+        </div>
+        <div class="metric-value-box">
+          <span class="metric-value-digits" id="valHum">92</span>
+          <span class="metric-value-unit">%</span>
+        </div>
+        <div class="metric-subtext">
+          Relative ambient humidity
+        </div>
+      </article>
+
+      <!-- Card 3: Chance of Rain -->
+      <article class="metric-card" id="cardRain">
+        <div class="metric-header">
+          <div class="metric-icon-box"><i class="fa-solid fa-cloud-rain"></i></div>
+          <span class="metric-title">CHANCE OF RAIN</span>
+        </div>
+        <div class="metric-value-box">
+          <span class="metric-value-digits" id="valRain">72%</span>
+          <span class="metric-value-unit" style="font-size: 1.4rem;">CHANCE</span>
+        </div>
+        <div class="metric-subtext">
+          Rainfall volume: <span id="valRainfall">1.1</span> mm
+        </div>
+      </article>
+
+      <!-- Card 4: Weather Condition -->
+      <article class="metric-card" id="cardCondition">
+        <div class="metric-header">
+          <div class="metric-icon-box" id="valConditionIcon"><i class="fa-solid fa-cloud-sun"></i></div>
+          <span class="metric-title">WEATHER CONDITION</span>
+        </div>
+        <div class="metric-value-box">
+          <span class="metric-value-condition" id="valCondition">LIGHT DRIZZLE</span>
+        </div>
+        <div class="metric-subtext">
+          Cloud cover: <span id="valCloudCover">99%</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- 3. 3-Hour AI Forecast Strip -->
+    <section class="forecast-strip">
+      <div class="forecast-left">
+        <span class="forecast-badge"><i class="fa-solid fa-bolt"></i> 3-HOUR AI FORECAST</span>
+        <span class="forecast-temp-text">
+          TEMPERATURE IN 3 HOURS: 
+          <span class="forecast-temp-val" id="valForecastTemp">24.6°C</span>
+          <span class="forecast-trend-val" id="valForecastTrend">(-0.5°C trend)</span>
+        </span>
+      </div>
+      <div class="forecast-right">
+        <span class="forecast-rain-label">RAIN CHANCE (NEXT 3 HOURS):</span>
+        <span class="forecast-rain-pill" id="valForecastRain">HIGH (72%)</span>
+      </div>
+    </section>
+
+    <!-- 4. Campus Announcements Card -->
+    <section class="announcement-card">
+      <div class="announcement-icon-bubble">
+        <i class="fa-solid fa-bullhorn"></i>
+      </div>
+      <div class="announcement-content-block">
+        <div class="announcement-meta-row">
+          <span class="announcement-category-label">CAMPUS ANNOUNCEMENTS</span>
+          <span class="announcement-event-tag" id="valAnnTag">EVENT</span>
+          <span class="announcement-topic" id="valAnnTopic">ADMISSIONS OPEN 2026</span>
+          <span class="announcement-secondary-pill" id="valSecondaryBox">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span id="valSecondaryText">Campus Speed Limit 20 km/h | Drive Safely</span>
+          </span>
+        </div>
+        <div class="announcement-main-text" id="valAnnBody">
+          Admissions Open for B.Tech / M.Tech / MBA | NAAC 'A' Grade Accredited Campus
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Footer Status Bar -->
+    <footer class="screen-footer">
+      <div class="footer-left">
+        <span>Last updated: <span id="valLastUpdated">10:53 PM</span></span>
+        <span>•</span>
+        <span>Mode: <span class="footer-mode-pill" id="valModeLabel">AMBIENT WEATHER FEED</span></span>
+      </div>
+      <div class="footer-right">
+        <a href="/" class="footer-admin-link">
+          <i class="fa-solid fa-gear"></i> Admin Console
+        </a>
+      </div>
+    </footer>
+
+  </main>
+
+  <button class="kiosk-btn" onclick="toggleFullscreen()" title="Toggle Fullscreen (F11)">
+    <i class="fa-solid fa-expand"></i>
+  </button>
+
+  <script>
+    /* ==========================================================================
+       REAL-TIME IST CLOCK SYNCHRONIZATION
+       ========================================================================== */
+    function updateClock() {
+      const now = new Date();
+      
+      // Date in IST (e.g., "FRIDAY, 16 OCTOBER 2026")
+      const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
+      const day = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', day: 'numeric' });
+      const month = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'long' }).toUpperCase();
+      const year = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' });
+      
+      const elDate = document.getElementById('screenDateText');
+      if (elDate) elDate.textContent = `${weekday}, ${day} ${month} ${year}`;
+
+      // Time in IST (e.g., "10:53:24 PM")
+      const timeStr = now.toLocaleTimeString('en-US', {
+        timeZone: 'Asia/Kolkata',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+      const elTime = document.getElementById('screenTimeDigits');
+      if (elTime) elTime.textContent = timeStr;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    /* ==========================================================================
+       DYNAMIC TELEMETRY & DISPLAY SYNC
+       ========================================================================== */
+    async function syncScreenData() {
+      try {
+        const res = await fetch('/api/display/current');
+        if (!res.ok) return;
+        const data = await res.json();
+
+        // 1. Temperature & Humidity
+        if (data.sensor) {
+          const t = data.sensor.temperature;
+          const h = data.sensor.humidity;
+          if (t !== undefined && t !== null) {
+            document.getElementById('valTemp').textContent = Number(t).toFixed(1);
+          }
+          if (h !== undefined && h !== null) {
+            document.getElementById('valHum').textContent = Math.round(h);
+          }
+        }
+
+        // 2. Weather & Open-Meteo Telemetry
+        if (data.weather) {
+          const w = data.weather;
+          if (w.rain_probability !== undefined && w.rain_probability !== null) {
+            document.getElementById('valRain').textContent = `${w.rain_probability}%`;
+          }
+          if (w.description) {
+            document.getElementById('valCondition').textContent = w.description.toUpperCase();
+          }
+          if (w.icon) {
+            const iconEl = document.getElementById('valConditionIcon');
+            if (iconEl) iconEl.innerHTML = `<i class="fa-solid fa-${w.icon}"></i>`;
+          }
+          if (w.surface_pressure !== undefined) {
+            document.getElementById('valBarometer').textContent = Math.round(w.surface_pressure);
+          }
+          if (w.precipitation_mm !== undefined || w.rain_mm !== undefined) {
+            const mm = (w.precipitation_mm || w.rain_mm || 0.0);
+            document.getElementById('valRainfall').textContent = Number(mm).toFixed(1);
+          }
+          if (w.cloud_cover !== undefined) {
+            document.getElementById('valCloudCover').textContent = `${w.cloud_cover}%`;
+          }
+
+          // 3. 3-Hour Forecast
+          if (w.forecast_3h) {
+            const f3 = w.forecast_3h;
+            if (f3.temperature !== undefined) {
+              document.getElementById('valForecastTemp').textContent = `${Number(f3.temperature).toFixed(1)}°C`;
+            }
+            if (f3.temp_trend) {
+              document.getElementById('valForecastTrend').textContent = f3.temp_trend;
+            }
+            if (f3.rain_badge) {
+              document.getElementById('valForecastRain').textContent = f3.rain_badge;
+            }
+          }
+        }
+
+        // 4. Announcements & Colors from Config
+        if (data.config) {
+          const cfg = data.config;
+          if (cfg.bg_color) {
+            document.documentElement.style.setProperty('--bg-canvas', cfg.bg_color);
+          }
+          if (cfg.text_color) {
+            document.documentElement.style.setProperty('--text-main', cfg.text_color);
+          }
+          if (cfg.accent_color) {
+            document.documentElement.style.setProperty('--terracotta', cfg.accent_color);
+          }
+
+          if (cfg.college_name) {
+            const parts = cfg.college_name.split(' ');
+            document.getElementById('screenCollegeName').textContent = parts[0] || 'RAMACHANDRA';
+            document.getElementById('screenCollegeSub').textContent = parts.slice(1).join(' ') || 'COLLEGE OF ENGINEERING';
+          }
+          if (cfg.main_title) {
+            document.getElementById('valAnnTopic').textContent = cfg.main_title;
+          }
+          if (cfg.announcement_text) {
+            document.getElementById('valAnnBody').textContent = cfg.announcement_text;
+          }
+          if (cfg.secondary_message) {
+            const secEl = document.getElementById('valSecondaryText');
+            if (secEl) secEl.textContent = cfg.secondary_message;
+          }
+          const secBox = document.getElementById('valSecondaryBox');
+          if (secBox) {
+            secBox.style.display = cfg.show_secondary_message === false ? 'none' : 'inline-flex';
+          }
+
+          // Card Visibilities
+          const cardTemp = document.getElementById('cardTemp');
+          if (cardTemp) cardTemp.style.display = cfg.show_temperature === false ? 'none' : '';
+          const cardHum = document.getElementById('cardHum');
+          if (cardHum) cardHum.style.display = cfg.show_humidity === false ? 'none' : '';
+          const cardRain = document.getElementById('cardRain');
+          if (cardRain) cardRain.style.display = cfg.show_rain_probability === false ? 'none' : '';
+          const cardCond = document.getElementById('cardCondition');
+          if (cardCond) cardCond.style.display = cfg.show_weather_icon === false ? 'none' : '';
+        }
+
+        if (data.announcements && data.announcements.length > 0) {
+          const topAnn = data.announcements[0];
+          if (topAnn.title) document.getElementById('valAnnTopic').textContent = topAnn.title;
+          if (topAnn.content) document.getElementById('valAnnBody').textContent = topAnn.content;
+          if (topAnn.priority && topAnn.priority === 'urgent') {
+            document.getElementById('valAnnTag').textContent = 'URGENT';
+            document.getElementById('valAnnTag').style.backgroundColor = '#EF4444';
+          } else {
+            document.getElementById('valAnnTag').textContent = 'EVENT';
+            document.getElementById('valAnnTag').style.backgroundColor = data.config?.accent_color || '#D9531E';
+          }
+        }
+
+        // 5. Running Mode Indicator
+        const modeEl = document.getElementById('valModeLabel');
+        if (modeEl) {
+          if (data.physical_sensor_connected) {
+            modeEl.textContent = 'LIVE PHYSICAL SENSOR';
+            modeEl.style.color = '#10B981';
+          } else if (data.sensor && data.sensor.source === 'demo_simulator') {
+            modeEl.textContent = 'SIMULATED DEMO';
+            modeEl.style.color = '#F59E0B';
+          } else {
+            modeEl.textContent = 'AMBIENT WEATHER FEED';
+            modeEl.style.color = '#D9531E';
+          }
+        }
+
+        // Last updated timestamp
+        const timeNow = new Date().toLocaleTimeString('en-US', {
+          timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true
+        });
+        document.getElementById('valLastUpdated').textContent = timeNow;
+
+      } catch (e) {
+        console.debug('Display sync heartbeat tick');
+      }
+    }
+
+    syncScreenData();
+    setInterval(syncScreenData, 8000);
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+  </script>
+</body>
+</html>

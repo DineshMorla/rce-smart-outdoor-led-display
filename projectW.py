@@ -1,0 +1,628 @@
+"""
+RCE Smart Outdoor LED Information Display Board
+Main Flask Application & Backend API Server
+Ramachandra College of Engineering, Vatluru, Eluru, Andhra Pradesh, India
+"""
+
+import os
+import functools
+import logging
+from datetime import datetime
+from dotenv import load_dotenv
+from flask import (
+    Flask, render_template, request, jsonify, session,
+    redirect, url_for, flash, send_file, Response
+)
+
+# Load environment variables
+load_dotenv()
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+)
+logger = logging.getLogger("RCE_Display_Server")
+
+# Initialize Flask application with explicit absolute paths for templates and static assets
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+app = Flask(
+    __name__,
+    template_folder=os.path.join(BASE_DIR, "templates"),
+    static_folder=os.path.join(BASE_DIR, "static"),
+    static_url_path="/static"
+)
+
+# Deployment environment detection
+IS_PRODUCTION = os.getenv("FLASK_ENV") == "production" or bool(os.getenv("VERCEL"))
+
+# Session Security Configuration
+SECRET_KEY = os.getenv("SECRET_KEY")
+if not SECRET_KEY:
+    if IS_PRODUCTION:
+        import secrets
+        logger.warning(
+            "CRITICAL SECURITY NOTICE: 'SECRET_KEY' environment variable is not configured. "
+            "Generated an ephemeral runtime key (sessions will not persist across container restarts)."
+        )
+        SECRET_KEY = secrets.token_hex(32)
+    else:
+        SECRET_KEY = os.getenv("DEV_SECRET_KEY", "dev-insecure-secret-key-for-local-testing")
+
+app.secret_key = SECRET_KEY
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+if IS_PRODUCTION:
+    app.config["SESSION_COOKIE_SECURE"] = True
+
+# Administrative credentials strictly loaded from environment variables
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
+if not ADMIN_PASSWORD:
+    if IS_PRODUCTION:
+        logger.warning(
+            "SECURITY ALERT: 'ADMIN_PASSWORD' environment variable is not set in production. "
+            "Dashboard authentication will be denied until configured in Vercel project settings."
+        )
+    else:
+        # Development fallback only when running locally without a .env file
+        ADMIN_PASSWORD = "admin"
+
+# ESP32 sensor ingestion API key
+SENSOR_API_KEY = os.getenv("SENSOR_API_KEY")
+if not SENSOR_API_KEY:
+    if IS_PRODUCTION:
+        logger.warning(
+            "SECURITY ALERT: 'SENSOR_API_KEY' environment variable is not configured. "
+            "Sensor ingestion endpoint will reject requests."
+        )
+    else:
+        # Development fallback only when running locally without a .env file
+        SENSOR_API_KEY = "dev-sensor-key"
+
+# Import modular services
+from services.weather_service import weather_service
+from services.sensor_service import sensor_service
+from services.display_service import display_service
+from services.excel_service import excel_service
+from services.theme_service import theme_service
+from services.announcement_service import announcement_service
+
+
+# ------------------------------------------------------------------------------
+# Authentication Helper & Decorator
+# ------------------------------------------------------------------------------
+def login_required(f):
+    @functools.wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not session.get("logged_in"):
+            if request.path.startswith("/api/"):
+                return jsonify({
+                    "error": "Unauthorized",
+                    "message": "Administrative authentication required to access this endpoint."
+                }), 401
+            return redirect(url_for("login", next=request.url))
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+# ------------------------------------------------------------------------------
+# Frontend Web Routes
+# ------------------------------------------------------------------------------
+@app.route("/")
+@login_required
+def dashboard():
+    """Renders the main responsive IoT administrative dashboard."""
+    theme_info = theme_service.get_theme()
+    return render_template(
+        "index.html",
+        username=session.get("username", "Administrator"),
+        theme=theme_info["theme"]
+    )
+
+
+@app.route("/screen")
+@app.route("/display")
+def display_screen():
+    """
+    Renders the public outdoor LED display board in full-screen (16:9).
+    Matches the physical signage design with cyan glowing telemetry panels,
+    orange announcement bar, and real-time IST clock.
+    """
+    return render_template("screen.html")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    """Handles admin login for local student prototype."""
+    if session.get("logged_in"):
+        return redirect(url_for("dashboard"))
+
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+
+        if ADMIN_PASSWORD and username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+            session["logged_in"] = True
+            session["username"] = username
+            session["login_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            flash("Welcome to RCE Smart Display Admin Portal", "success")
+            next_url = request.args.get("next") or url_for("dashboard")
+            return redirect(next_url)
+        else:
+            flash("Invalid administrator credentials. Please try again.", "danger")
+
+    return render_template("login.html")
+
+
+@app.route("/logout")
+def logout():
+    """Logs out admin and terminates session."""
+    session.clear()
+    flash("You have been successfully logged out.", "info")
+    return redirect(url_for("login"))
+
+
+# ------------------------------------------------------------------------------
+# System & Status API
+# ------------------------------------------------------------------------------
+@app.route("/api/status", methods=["GET"])
+def api_status():
+    """Returns overarching system health, connection states, and timestamps."""
+    sensor_status = sensor_service.get_latest_status()
+    weather_info = weather_service.get_weather()
+    display_info = display_service.get_config()
+
+    now_ist = datetime.now().strftime("%Y-%m-%d %H:%M:%S IST")
+
+    return jsonify({
+        "status": "healthy",
+        "system_time": now_ist,
+        "college": {
+            "name": "Ramachandra College of Engineering",
+            "location": "Vatluru, Eluru, Andhra Pradesh, India",
+            "accreditation": "NAAC 'A' Grade | Approved by AICTE, Permanently Affiliated to JNTUK"
+        },
+        "backend": {
+            "version": "1.0.0",
+            "framework": "Python Flask",
+            "database": "SQLite (weather_history.db)",
+            "uptime_status": "Online"
+        },
+        "esp32_sensor": {
+            "status": sensor_status["status_code"],
+            "status_label": sensor_status["status_label"],
+            "is_online": sensor_status["is_online"],
+            "is_simulated": sensor_status["is_simulated"],
+            "device_id": sensor_status["device_id"],
+            "demo_mode_active": sensor_status["demo_mode_active"]
+        },
+        "weather_api": {
+            "provider": "Open-Meteo",
+            "status": weather_info.get("status", "unknown"),
+            "is_stale": weather_info.get("is_stale", False),
+            "last_updated": weather_info.get("last_updated_formatted", "Never")
+        },
+        "led_display": {
+            "is_published": display_info["is_published"],
+            "hardware_connected": display_info["hardware_connected"],
+            "status_notice": display_info["status_notice"]
+        }
+    })
+
+
+# ------------------------------------------------------------------------------
+# Weather API (Open-Meteo)
+# ------------------------------------------------------------------------------
+@app.route("/api/weather", methods=["GET"])
+def api_weather():
+    """
+    Returns real-time weather information from Open-Meteo API.
+    Provides precipitation probability for the current local hour in Asia/Kolkata.
+    """
+    force = request.args.get("refresh", "false").lower() == "true"
+    weather_data = weather_service.get_weather(force_refresh=force)
+    return jsonify(weather_data)
+
+
+# ------------------------------------------------------------------------------
+# Sensor Data API (ESP32 Ingestion & History)
+# ------------------------------------------------------------------------------
+@app.route("/api/sensor-data/latest", methods=["GET"])
+def api_sensor_latest():
+    """Returns the most recent sensor reading with clear simulation labels."""
+    status = sensor_service.get_latest_status()
+    return jsonify(status)
+
+
+@app.route("/api/sensor-data/history", methods=["GET"])
+def api_sensor_history():
+    """
+    Retrieves historical readings.
+    Query params:
+    - limit: int (default 100)
+    - start_date: YYYY-MM-DD
+    - end_date: YYYY-MM-DD
+    - source: 'all' | 'physical_sensor' | 'demo_simulator'
+    """
+    try:
+        limit = int(request.args.get("limit", 100))
+        limit = max(1, min(limit, 1000))
+    except ValueError:
+        limit = 100
+
+    start_date = request.args.get("start_date")
+    end_date = request.args.get("end_date")
+    source_filter = request.args.get("source", "all")
+
+    history = sensor_service.get_history(
+        limit=limit,
+        start_date=start_date,
+        end_date=end_date,
+        source_filter=source_filter
+    )
+    return jsonify({
+        "count": len(history),
+        "readings": history
+    })
+
+
+@app.route("/api/sensor-data", methods=["POST"])
+def api_sensor_ingest():
+    """
+    Ingestion endpoint for physical ESP32 or external sensor nodes.
+    Payload:
+    {
+      "temperature": 29.5,
+      "humidity": 65.0,
+      "device_id": "ESP32-RCE-01",
+      "timestamp": "optional ISO string",
+      "api_key": "optional payload key"
+    }
+    """
+    # Verify Device Secret Token
+    client_key = request.headers.get("X-API-KEY") or (request.is_json and request.json.get("api_key"))
+    if not SENSOR_API_KEY or client_key != SENSOR_API_KEY:
+        return jsonify({
+            "error": "Forbidden",
+            "message": "Invalid or missing device API key (X-API-KEY header required)"
+        }), 403
+
+    payload = request.get_json(silent=True)
+    if not payload:
+        return jsonify({"error": "Bad Request", "message": "Expected JSON payload"}), 400
+
+    is_valid, validated_data = sensor_service.validate_reading(payload)
+    if not is_valid:
+        return jsonify({"error": "Unprocessable Entity", "message": validated_data}), 422
+
+    # Fetch reference weather for timestamped correlation (optional non-blocking)
+    weather_ref = weather_service.get_weather()
+
+    recorded = sensor_service.record_reading(
+        temperature=validated_data["temperature"],
+        humidity=validated_data["humidity"],
+        device_id=validated_data["device_id"],
+        source="physical_sensor",
+        open_meteo_ref=weather_ref,
+        custom_timestamp=payload.get("timestamp")
+    )
+
+    return jsonify({
+        "status": "success",
+        "message": "Physical sensor data ingested and persisted successfully",
+        "data": recorded
+    }), 201
+
+
+@app.route("/api/sensor-data/demo-mode", methods=["POST"])
+@login_required
+def api_toggle_demo():
+    """Enables or disables development simulated readings."""
+    data = request.get_json(silent=True) or {}
+    enabled = data.get("enabled", True)
+    new_state = sensor_service.set_demo_mode(enabled)
+    
+    # If enabling demo mode, immediately generate a fresh tick so preview updates
+    if new_state:
+        weather_ref = weather_service.get_weather()
+        sensor_service.generate_demo_tick(open_meteo_ref=weather_ref)
+        
+    return jsonify({
+        "status": "success",
+        "demo_mode_enabled": new_state,
+        "message": f"Demo simulation mode {'enabled' if new_state else 'disabled'}"
+    })
+
+
+@app.route("/api/sensor-data/simulate-tick", methods=["POST"])
+@login_required
+def api_simulate_tick():
+    """Forces generation of a single simulated demo reading."""
+    if not sensor_service.demo_mode_enabled:
+        return jsonify({"error": "Demo mode is currently disabled"}), 400
+
+    weather_ref = weather_service.get_weather()
+    tick = sensor_service.generate_demo_tick(open_meteo_ref=weather_ref)
+    return jsonify({
+        "status": "success",
+        "simulated_reading": tick
+    })
+
+
+# ------------------------------------------------------------------------------
+# LED Display Screen Management API
+# ------------------------------------------------------------------------------
+@app.route("/api/display-config", methods=["GET"])
+def api_get_display_config():
+    """Retrieves current LED display board settings and publish state."""
+    config_info = display_service.get_config()
+    return jsonify(config_info)
+
+
+@app.route("/api/display-config", methods=["POST"])
+@login_required
+def api_save_display_config():
+    """Saves modified settings as a draft without publishing to physical board."""
+    data = request.get_json(silent=True)
+    if not data or not isinstance(data, dict):
+        return jsonify({"error": "Expected JSON payload of display settings"}), 400
+
+    saved = display_service.save_draft(data)
+    return jsonify({
+        "status": "success",
+        "message": "Display draft saved successfully. Click 'Publish to LED' to deploy.",
+        "data": saved
+    })
+
+
+@app.route("/api/display-config/publish", methods=["POST"])
+@login_required
+def api_publish_display():
+    """
+    Publishes current display configuration.
+    Attempts hardware transmission and returns transparent status.
+    """
+    sensor_info = sensor_service.get_latest_status()
+    weather_info = weather_service.get_weather()
+    
+    result = display_service.publish_to_led(
+        sensor_data=sensor_info,
+        weather_data=weather_info
+    )
+    return jsonify(result)
+
+
+@app.route("/api/display-config/reset", methods=["POST"])
+@login_required
+def api_reset_display():
+    """Resets display settings back to default factory configuration."""
+    reset_data = display_service.reset_to_defaults()
+    return jsonify({
+        "status": "success",
+        "message": "Display configuration reset to college defaults",
+        "data": reset_data
+    })
+
+
+@app.route("/api/display/current", methods=["GET"])
+def api_display_current():
+    """
+    Lightweight public polling endpoint for physical ESP32 LED panels or
+    digital signage hardware. Returns the active published package.
+    """
+    config_info = display_service.get_config()
+    sensor_info = sensor_service.get_latest_status()
+    weather_info = weather_service.get_weather()
+    announcements = announcement_service.get_all(active_only=True)
+
+    # Fallback to Open-Meteo ambient or calibrated values if physical ESP32 is not connected yet
+    sensor_payload = sensor_info.get("reading")
+    if not sensor_payload:
+        sensor_payload = {
+            "temperature": weather_info.get("reference_temperature") or 32.0,
+            "humidity": weather_info.get("reference_humidity") or 68.0,
+            "device_id": "WEATHER-FEED-RCE",
+            "source": "weather_feed_fallback",
+            "is_physical": False,
+            "notice": "Awaiting physical ESP32 connection. Currently showing live Open-Meteo ambient readings."
+        }
+
+    return jsonify({
+        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "config": config_info["config"],
+        "is_published": config_info["is_published"],
+        "physical_sensor_connected": sensor_info.get("is_online", False) and not sensor_info.get("is_simulated", False),
+        "sensor": sensor_payload,
+        "weather": {
+            "rain_probability": weather_info.get("rain_probability", 0),
+            "rain_category": weather_info.get("rain_category", "No Rain Expected"),
+            "rain_level": weather_info.get("rain_level", "dry"),
+            "precipitation_mm": weather_info.get("precipitation", 0.0),
+            "rain_mm": weather_info.get("rain", 0.0),
+            "surface_pressure": weather_info.get("surface_pressure", 1007.0),
+            "cloud_cover": weather_info.get("cloud_cover", 99),
+            "forecast_3h": weather_info.get("forecast_3h", {
+                "temperature": 24.6,
+                "temp_trend": "(-0.5°C trend)",
+                "rain_probability": 72,
+                "rain_badge": "HIGH (72%)"
+            }),
+            "weather_code": weather_info.get("weather_code", 0),
+            "description": weather_info.get("weather_description", "Partly Cloudy"),
+            "icon": weather_info.get("weather_icon", "cloud-sun"),
+            "reference_temperature": weather_info.get("reference_temperature"),
+            "reference_humidity": weather_info.get("reference_humidity"),
+            "last_updated": weather_info.get("last_updated_formatted", "Just now")
+        },
+        "announcements": announcements
+    })
+
+
+# ------------------------------------------------------------------------------
+# Announcements Management API
+# ------------------------------------------------------------------------------
+@app.route("/api/announcements", methods=["GET"])
+def api_get_announcements():
+    active_only = request.args.get("active_only", "false").lower() == "true"
+    items = announcement_service.get_all(active_only=active_only)
+    return jsonify({"count": len(items), "announcements": items})
+
+
+@app.route("/api/announcements", methods=["POST"])
+@login_required
+def api_create_announcement():
+    data = request.get_json(silent=True) or {}
+    try:
+        created = announcement_service.create(
+            title=data.get("title", ""),
+            content=data.get("content", ""),
+            priority=data.get("priority", "normal"),
+            is_active=data.get("is_active", True)
+        )
+        return jsonify({"status": "success", "announcement": created}), 201
+    except ValueError as e:
+        return jsonify({"error": "Bad Request", "message": str(e)}), 400
+
+
+@app.route("/api/announcements/<int:ann_id>", methods=["PUT"])
+@login_required
+def api_update_announcement(ann_id):
+    data = request.get_json(silent=True) or {}
+    try:
+        updated = announcement_service.update(
+            announcement_id=ann_id,
+            title=data.get("title"),
+            content=data.get("content"),
+            priority=data.get("priority"),
+            is_active=data.get("is_active"),
+            display_order=data.get("display_order")
+        )
+        return jsonify({"status": "success", "announcement": updated})
+    except ValueError as e:
+        return jsonify({"error": "Bad Request", "message": str(e)}), 400
+
+
+@app.route("/api/announcements/<int:ann_id>", methods=["DELETE"])
+@login_required
+def api_delete_announcement(ann_id):
+    success = announcement_service.delete(ann_id)
+    if success:
+        return jsonify({"status": "success", "message": f"Announcement {ann_id} deleted"})
+    return jsonify({"error": "Not Found", "message": "Announcement does not exist"}), 404
+
+
+@app.route("/api/announcements/<int:ann_id>/toggle", methods=["POST"])
+@login_required
+def api_toggle_announcement(ann_id):
+    try:
+        updated = announcement_service.toggle_active(ann_id)
+        return jsonify({"status": "success", "announcement": updated})
+    except ValueError as e:
+        return jsonify({"error": "Not Found", "message": str(e)}), 404
+
+
+@app.route("/api/announcements/reorder", methods=["POST"])
+@login_required
+def api_reorder_announcements():
+    data = request.get_json(silent=True) or {}
+    order_map = data.get("order", [])
+    if not isinstance(order_map, list):
+        return jsonify({"error": "Expected 'order' array of integer IDs"}), 400
+    
+    updated_list = announcement_service.reorder(order_map)
+    return jsonify({"status": "success", "announcements": updated_list})
+
+
+# ------------------------------------------------------------------------------
+# Appearance & Themes API
+# ------------------------------------------------------------------------------
+@app.route("/api/theme", methods=["GET"])
+def api_get_theme():
+    return jsonify(theme_service.get_theme())
+
+
+@app.route("/api/theme", methods=["POST"])
+@login_required
+def api_save_theme():
+    data = request.get_json(silent=True) or {}
+    saved = theme_service.save_theme(data)
+    return jsonify({"status": "success", "theme_info": saved})
+
+
+@app.route("/api/theme/reset", methods=["POST"])
+@login_required
+def api_reset_theme():
+    data = request.get_json(silent=True) or {}
+    preset_id = data.get("preset_id", "rce_navy")
+    reset_theme = theme_service.reset_theme(preset_id)
+    return jsonify({"status": "success", "theme_info": reset_theme})
+
+
+# ------------------------------------------------------------------------------
+# Reports & Data Export API
+# ------------------------------------------------------------------------------
+@app.route("/api/export/excel", methods=["GET"])
+def api_export_excel():
+    """Generates and downloads publication-ready Excel report RCE_Weather_Data.xlsx."""
+    start_date = request.args.get("start_date")
+    end_date = request.args.get("end_date")
+    source_filter = request.args.get("source", "all")
+
+    readings = sensor_service.get_history(
+        limit=2000,
+        start_date=start_date,
+        end_date=end_date,
+        source_filter=source_filter
+    )
+
+    excel_buffer = excel_service.generate_excel_report(readings)
+
+    return send_file(
+        excel_buffer,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        as_attachment=True,
+        download_name="RCE_Weather_Data.xlsx"
+    )
+
+
+@app.route("/api/export/csv", methods=["GET"])
+def api_export_csv():
+    """Generates and downloads RFC-4180 CSV export."""
+    start_date = request.args.get("start_date")
+    end_date = request.args.get("end_date")
+    source_filter = request.args.get("source", "all")
+
+    readings = sensor_service.get_history(
+        limit=2000,
+        start_date=start_date,
+        end_date=end_date,
+        source_filter=source_filter
+    )
+
+    csv_stream = excel_service.generate_csv_report(readings)
+    csv_bytes = csv_stream.getvalue().encode("utf-8-sig")
+
+    return Response(
+        csv_bytes,
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=RCE_Weather_Data.csv"}
+    )
+
+
+# ------------------------------------------------------------------------------
+# Application Entry Point
+# ------------------------------------------------------------------------------
+if __name__ == "__main__":
+    port = int(os.getenv("PORT", "5000"))
+    debug = os.getenv("FLASK_DEBUG", "True").lower() in ("true", "1", "yes")
+    print("\n" + "=" * 70)
+    print(" RCE SMART OUTDOOR LED INFORMATION DISPLAY BOARD")
+    print(" Ramachandra College of Engineering, Vatluru, Eluru, Andhra Pradesh")
+    print("=" * 70)
+    print(f" * Server running on: http://127.0.0.1:{port}")
+    print(f" * Admin login at:   http://127.0.0.1:{port}/login")
+    print(f" * Demo Mode:        {'ACTIVE (Simulated Data)' if sensor_service.demo_mode_enabled else 'OFF'}")
+    print("=" * 70 + "\n")
+    app.run(host="127.0.0.1", port=port, debug=debug)
+

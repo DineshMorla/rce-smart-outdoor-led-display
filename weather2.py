@@ -1,0 +1,200 @@
+"""
+End-to-End & Integration API Tests for RCE Smart Display Application
+Ramachandra College of Engineering, Vatluru, Eluru
+"""
+
+import unittest
+import json
+import os
+from app import app, SENSOR_API_KEY, ADMIN_USERNAME, ADMIN_PASSWORD
+
+
+class TestAPI(unittest.TestCase):
+    def setUp(self):
+        app.config["TESTING"] = True
+        app.config["WTF_CSRF_ENABLED"] = False
+        self.client = app.test_client()
+
+    def test_unauthenticated_dashboard_redirects_to_login(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/login", response.headers["Location"])
+
+    def test_login_page_renders(self):
+        response = self.client.get("/login")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"RAMACHANDRA", response.data)
+        self.assertIn(b"COLLEGE OF ENGINEERING", response.data)
+
+    def test_screen_page_renders_publicly(self):
+        # /screen should be accessible without authentication for kiosk display
+        response = self.client.get("/screen")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"RAMACHANDRA", response.data)
+        self.assertIn(b"TEMPERATURE", response.data)
+        self.assertIn(b"HUMIDITY", response.data)
+        self.assertIn(b"CHANCE OF RAIN", response.data)
+        self.assertIn(b"WEATHER CONDITION", response.data)
+        self.assertIn(b"CAMPUS ANNOUNCEMENTS", response.data)
+
+    def test_login_failure(self):
+        response = self.client.post("/login", data={
+            "username": "admin",
+            "password": "wrong_password"
+        }, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Invalid administrator credentials", response.data)
+
+    def test_login_success_and_access_dashboard(self):
+        # Successful login
+        response = self.client.post("/login", data={
+            "username": ADMIN_USERNAME,
+            "password": ADMIN_PASSWORD
+        }, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Dashboard Overview", response.data)
+        self.assertIn(b"RAMACHANDRA COLLEGE OF ENGINEERING", response.data)
+
+    def test_api_status_endpoint(self):
+        response = self.client.get("/api/status")
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertEqual(data["status"], "healthy")
+        self.assertIn("Ramachandra College of Engineering", data["college"]["name"])
+        self.assertIn("esp32_sensor", data)
+        self.assertIn("weather_api", data)
+
+    def test_api_weather_endpoint(self):
+        response = self.client.get("/api/weather")
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertIn("rain_probability", data)
+        self.assertIn("weather_description", data)
+
+    def test_api_sensor_latest(self):
+        response = self.client.get("/api/sensor-data/latest")
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertIn("is_online", data)
+        self.assertIn("status_code", data)
+
+    def test_sensor_ingestion_auth_failure(self):
+        # Missing API Key
+        response = self.client.post("/api/sensor-data", json={
+            "temperature": 30.0,
+            "humidity": 65.0,
+            "device_id": "ESP32-RCE-01"
+        })
+        self.assertEqual(response.status_code, 403)
+        data = response.get_json()
+        self.assertIn("Forbidden", data["error"])
+
+    def test_sensor_ingestion_invalid_payload(self):
+        # Valid key, invalid data (out of range temperature)
+        response = self.client.post(
+            "/api/sensor-data",
+            headers={"X-API-KEY": SENSOR_API_KEY},
+            json={
+                "temperature": 190.0,
+                "humidity": 60.0,
+                "device_id": "ESP32-RCE-01"
+            }
+        )
+        self.assertEqual(response.status_code, 422)
+
+    def test_sensor_ingestion_success(self):
+        # Valid payload and authentication
+        response = self.client.post(
+            "/api/sensor-data",
+            headers={"X-API-KEY": SENSOR_API_KEY},
+            json={
+                "temperature": 32.5,
+                "humidity": 61.2,
+                "device_id": "ESP32-RCE-01"
+            }
+        )
+        self.assertEqual(response.status_code, 201)
+        data = response.get_json()
+        self.assertEqual(data["status"], "success")
+        self.assertEqual(data["data"]["temperature"], 32.5)
+        self.assertEqual(data["data"]["source"], "physical_sensor")
+
+    def test_display_config_endpoints(self):
+        # Public GET
+        response = self.client.get("/api/display-config")
+        self.assertEqual(response.status_code, 200)
+        data = response.get_json()
+        self.assertIn("config", data)
+        self.assertIn("hardware_connected", data)
+
+        # Login for POST operations
+        with self.client.session_transaction() as sess:
+            sess["logged_in"] = True
+            sess["username"] = "admin"
+
+        # Save draft
+        post_res = self.client.post("/api/display-config", json={
+            "main_title": "ADMISSIONS OPEN 2026",
+            "show_datetime": True
+        })
+        self.assertEqual(post_res.status_code, 200)
+
+        # Publish
+        pub_res = self.client.post("/api/display-config/publish")
+        self.assertEqual(pub_res.status_code, 200)
+        pub_data = pub_res.get_json()
+        self.assertTrue(pub_data["is_published"])
+
+    def test_announcements_endpoints(self):
+        # Login
+        with self.client.session_transaction() as sess:
+            sess["logged_in"] = True
+            sess["username"] = "admin"
+
+        # Create
+        create_res = self.client.post("/api/announcements", json={
+            "title": "Semester Exams Schedule",
+            "content": "JNTUK end semester examinations commence next week",
+            "priority": "high",
+            "is_active": True
+        })
+        self.assertEqual(create_res.status_code, 201)
+        ann_id = create_res.get_json()["announcement"]["id"]
+
+        # GET
+        get_res = self.client.get("/api/announcements")
+        self.assertEqual(get_res.status_code, 200)
+        self.assertGreater(get_res.get_json()["count"], 0)
+
+        # Toggle
+        toggle_res = self.client.post(f"/api/announcements/{ann_id}/toggle")
+        self.assertEqual(toggle_res.status_code, 200)
+
+        # Delete
+        del_res = self.client.delete(f"/api/announcements/{ann_id}")
+        self.assertEqual(del_res.status_code, 200)
+
+    def test_export_endpoints(self):
+        # Excel export
+        excel_res = self.client.get("/api/export/excel")
+        self.assertEqual(excel_res.status_code, 200)
+        self.assertIn("spreadsheetml.sheet", excel_res.content_type)
+        self.assertIn("RCE_Weather_Data.xlsx", excel_res.headers.get("Content-Disposition", ""))
+
+        # CSV export
+        csv_res = self.client.get("/api/export/csv")
+        self.assertEqual(csv_res.status_code, 200)
+        self.assertIn("text/csv", csv_res.content_type)
+        self.assertIn("Timestamp_IST", csv_res.data.decode("utf-8-sig"))
+
+    def test_logout(self):
+        with self.client.session_transaction() as sess:
+            sess["logged_in"] = True
+        res = self.client.get("/logout", follow_redirects=True)
+        self.assertEqual(res.status_code, 200)
+        self.assertIn(b"Sign In to Dashboard", res.data)
+
+
+if __name__ == "__main__":
+    unittest.main()
+

@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RCE Smart Outdoor LED Information Display Board — Admin Dashboard</title>
+  
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/college_logo.svg') }}">
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  
+  <!-- Font Awesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Chart.js 4.4 -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  <!-- Custom Application Stylesheet -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard-body" data-theme="rce_navy">
+
+  <!-- Mobile Overlay -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- App Container -->
+  <div class="app-layout">
+
+    <!-- ===================================================================== -->
+    <!-- LEFT SIDEBAR NAVIGATION                                                -->
+    <!-- ===================================================================== -->
+    <aside class="app-sidebar" id="appSidebar">
+      <!-- Sidebar Brand / Logo -->
+      <div class="sidebar-brand">
+        <div class="college-logo-wrapper">
+          <img src="{{ url_for('static', filename='images/college_logo.svg') }}" 
+               alt="Ramachandra College of Engineering" 
+               class="brand-logo"
+               id="brandLogoImg"
+               onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/college_logo.png') }}';">
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">RCE DISPLAY</span>
+          <span class="brand-subtitle">Smart LED Signage</span>
+        </div>
+        <button class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close Sidebar">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">MAIN CONTROL</div>
+        <ul class="nav-list">
+          <li class="nav-item">
+            <a href="#overview" class="nav-link active" data-section="overview">
+              <i class="fa-solid fa-gauge-high nav-icon"></i>
+              <span>Overview</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#weather" class="nav-link" data-section="weather">
+              <i class="fa-solid fa-cloud-sun-rain nav-icon"></i>
+              <span>Live Weather</span>
+              <span class="nav-badge" id="rainProbBadge">--%</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#display" class="nav-link" data-section="display">
+              <i class="fa-solid fa-display nav-icon"></i>
+              <span>LED Screen Management</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#announcements" class="nav-link" data-section="announcements">
+              <i class="fa-solid fa-bullhorn nav-icon"></i>
+              <span>Announcements</span>
+              <span class="nav-badge count" id="announcementCountBadge">3</span>
+            </a>
+          </li>
+        </ul>
+
+        <div class="nav-section-label">DATA & HARDWARE</div>
+        <ul class="nav-list">
+          <li class="nav-item">
+            <a href="#history" class="nav-link" data-section="history">
+              <i class="fa-solid fa-chart-line nav-icon"></i>
+              <span>Sensor History</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#reports" class="nav-link" data-section="reports">
+              <i class="fa-solid fa-file-excel nav-icon"></i>
+              <span>Reports & Excel Export</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#appearance" class="nav-link" data-section="appearance">
+              <i class="fa-solid fa-palette nav-icon"></i>
+              <span>Appearance & Themes</span>
+            </a>
+          </li>
+          <li class="nav-item">
+            <a href="#settings" class="nav-link" data-section="settings">
+              <i class="fa-solid fa-sliders nav-icon"></i>
+              <span>Device Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <!-- Sidebar Footer / Status & User Profile -->
+      <div class="sidebar-footer">
+        <div class="hardware-status-card">
+          <div class="hw-status-indicator" id="sidebarHwDot"></div>
+          <div class="hw-status-details">
+            <span class="hw-title">ESP32 Hardware</span>
+            <span class="hw-state" id="sidebarHwState">Checking...</span>
+          </div>
+        </div>
+        <div class="user-profile-bar">
+          <div class="user-avatar">
+            <i class="fa-solid fa-user-shield"></i>
+          </div>
+          <div class="user-meta">
+            <span class="user-name">{{ username }}</span>
+            <span class="user-role">Administrator</span>
+          </div>
+          <a href="{{ url_for('logout') }}" class="btn-logout" title="Sign Out">
+            <i class="fa-solid fa-right-from-bracket"></i>
+          </a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===================================================================== -->
+    <!-- MAIN CONTENT AREA                                                     -->
+    <!-- ===================================================================== -->
+    <div class="app-main">
+
+      <!-- Top Application Header -->
+      <header class="app-header">
+        <div class="header-left">
+          <button class="mobile-toggle-btn" id="mobileToggleBtn" aria-label="Toggle navigation menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <div class="header-college-branding">
+            <h1 class="header-college-name">RAMACHANDRA COLLEGE OF ENGINEERING</h1>
+            <p class="header-college-sub">Smart Outdoor LED Information Display Board | Vatluru, Eluru, AP</p>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <!-- Indian Standard Time (IST) Clock -->
+          <div class="ist-clock-pill">
+            <i class="fa-regular fa-clock clock-icon"></i>
+            <div class="clock-details">
+              <div class="clock-time" id="istLiveTime">--:--:-- PM</div>
+              <div class="clock-date" id="istLiveDate">Loading IST...</div>
+            </div>
+            <span class="ist-badge">IST</span>
+          </div>
+
+          <!-- Quick Refresh Button -->
+          <button class="btn-header-action" id="btnGlobalRefresh" title="Refresh Live Data">
+            <i class="fa-solid fa-rotate" id="globalRefreshIcon"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- System Notification Banner (For Demo Mode or Stale Data) -->
+      <div class="system-alert-banner" id="systemAlertBanner">
+        <div class="alert-content">
+          <i class="fa-solid fa-triangle-exclamation" id="systemAlertIcon"></i>
+          <span id="systemAlertText">System running in Demo Mode with simulated sensor data.</span>
+        </div>
+        <div class="alert-actions">
+          <button class="btn btn-xs btn-outline" id="btnDismissAlert">Dismiss</button>
+        </div>
+      </div>
+
+      <!-- Main Scrollable Content Container -->
+      <main class="content-body">
+
+        <!-- ================================================================= -->
+        <!-- 1. OVERVIEW SECTION                                               -->
+        <!-- ================================================================= -->
+        <section id="section-overview" class="content-section active">
+          <div class="section-heading-bar">
+            <div>
+              <h2 class="section-title"><i class="fa-solid fa-gauge-high"></i> Dashboard Overview</h2>
+              <p class="section-desc">Live physical telemetry, Open-Meteo precipitation forecast, and outdoor sign status.</p>
+            </div>
+            <div class="section-actions">
+              <span class="live-pulse-badge">
+                <span class="pulse-ring"></span>
+                <span class="pulse-dot"></span>
+                LIVE UPDATES ACTIVE
+              </span>
+            </div>
+          </div>
+
+          <!-- Top KPI Metrics Grid -->
+          <div class="metrics-grid">
+            <!-- 1. Temperature Card (Physical Sensor) -->
+            <div class="metric-card" id="cardTemperature">
+              <div class="metric-card-header">
+                <span class="metric-label">TEMPERATURE (PHYSICAL SENSOR)</span>
+                <span class="source-tag" id="tempSourceTag">ESP32 SENSOR</span>
+              </div>
+              <div class="metric-card-body">
+                <div class="metric-value-group">
+                  <span class="metric-value" id="valTemperature">--.-</span>
+                  <span class="metric-unit">°C</span>
+                </div>
+                <div class="metric-icon-box temp-icon">
+                  <i class="fa-solid fa-temperature-three-quarters"></i>
+                </div>
+              </div>
+              <div class="metric-card-footer">
+                <span class="status-indicator-text" id="tempStatusText">
+                  <i class="fa-solid fa-clock"></i> Updated: <span id="tempUpdateTime">--:--</span>
+                </span>
+                <span class="ref-subtext" id="tempRefSubtext" title="Reference reading from Open-Meteo">Ref: --.-°C</span>
+              </div>
+            </div>
+
+            <!-- 2. Relative Humidity Card (Physical Sensor) -->
+            <div class="metric-card" id="cardHumidity">
+              <div class="metric-card-header">
+                <span class="metric-label">RELATIVE HUMIDITY (PHYSICAL)</span>
+                <span class="source-tag" id="humSourceTag">ESP32 SENSOR</span>
+              </div>
+              <div class="metric-card-body">
+                <div class="metric-value-group">
+                  <span class="metric-value" id="valHumidity">--.-</span>
+                  <span class="metric-unit">%</span>
+                </div>
+                <div class="metric-icon-box hum-icon">
+                  <i class="fa-solid fa-droplet"></i>
+                </div>
+              </div>
+              <div class="metric-card-footer">
+                <span class="status-indicator-text" id="humStatusText">
+                  <i class="fa-solid fa-gauge"></i> Range: Comfort
+                </span>
+                <span class="ref-subtext" id="humRefSubtext">Ref: --.-%</span>
+              </div>
+            </div>
+
+            <!-- 3. Rain Probability Card (Open-Meteo API) -->
+            <div class="metric-card" id="cardRain">
+              <div class="metric-card-header">
+                <span class="metric-label">RAIN PROBABILITY (OPEN-METEO)</span>
+                <span class="source-tag api-tag">WEATHER API</span>
+              </div>
+              <div class="metric-card-body">
+                <div class="metric-value-group">
+                  <span class="metric-value" id="valRainProb">--</span>
+                  <span class="metric-unit">%</span>
+                </div>
+                <div class="metric-icon-box rain-icon">
+                  <i class="fa-solid fa-cloud-showers-heavy"></i>
+                </div>
+              </div>
+              <div class="metric-card-footer">
+                <span class="status-indicator-text">
+                  <i class="fa-solid fa-location-dot"></i> Vatluru, Eluru (Current Hour)
+                </span>
+                <span class="api-time-subtext" id="rainUpdateTime">API: Syncing...</span>
+              </div>
+            </div>
+
+            <!-- 4. Weather Condition Card (Open-Meteo API) -->
+            <div class="metric-card" id="cardCondition">
+              <div class="metric-card-header">
+                <span class="metric-label">CURRENT WEATHER CONDITION</span>
+                <span class="source-tag api-tag">OPEN-METEO</span>
+              </div>
+              <div class="metric-card-body">
+                <div class="metric-value-group">
+                  <span class="metric-value-text" id="valWeatherDesc">Fetching...</span>
+                  <span class="metric-code-text" id="valWeatherCode">WMO Code --</span>
+                </div>
+                <div class="metric-icon-box weather-icon" id="weatherIconBox">
+                  <i class="fa-solid fa-sun" id="weatherIconElement"></i>
+                </div>
+              </div>
+              <div class="metric-card-footer">
+                <span class="status-indicator-text" id="precipAmountText">
+                  <i class="fa-solid fa-cloud-rain"></i> Precipitation: 0.0 mm
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Secondary Overview Row: LED Quick Preview & Hardware Connectivity -->
+          <div class="overview-secondary-grid">
+
+            <!-- Live Outdoor LED Mini Preview Widget -->
+            <div class="card led-mini-preview-card">
+              <div class="card-header">
+                <div class="card-title">
+                  <i class="fa-solid fa-display"></i> Live Outdoor LED Display Preview
+                </div>
+                <div class="preview-header-tags">
+                  <span class="badge" id="miniPreviewStatusBadge">PUBLISHED</span>
+                  <a href="#display" class="btn btn-xs btn-secondary" onclick="switchSection('display')">
+                    <i class="fa-solid fa-pen-to-square"></i> Manage Screen
+                  </a>
+                </div>
+              </div>
+              <div class="card-body">
+                <!-- Mini Outdoor LED Matrix Container matching LED Screen Management -->
+                <div class="replica-board mini-replica-board" id="miniLedScreen">
+                  <div class="replica-header">
+                    <div class="replica-header-left">
+                      <img src="{{ url_for('static', filename='images/rce_emblem.svg') }}" alt="RCE Logo" class="replica-logo-img">
+                      <div class="college-text-group">
+                        <div class="replica-college-title" id="miniLedCollege">RAMACHANDRA</div>
+                        <div class="replica-college-pill" id="miniLedCollegeSub">COLLEGE OF ENGINEERING</div>
+                      </div>
+                    </div>
+                    <div class="replica-header-right">
+                      <div class="replica-date" id="miniLedDate">TODAY</div>
+                      <div class="replica-time">
+                        <span id="miniLedClock">--:-- PM</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="replica-cards-grid">
+                    <div class="replica-card" id="miniLedTempCell">
+                      <div class="replica-icon-box"><i class="fa-solid fa-temperature-three-quarters"></i> <span class="replica-card-label">TEMP</span></div>
+                      <div class="replica-card-val" id="miniLedTemp">25.1°C</div>
+                      <div class="replica-card-subval">Barometer: 1007 hPa</div>
+                    </div>
+                    <div class="replica-card" id="miniLedHumCell">
+                      <div class="replica-icon-box"><i class="fa-solid fa-droplet"></i> <span class="replica-card-label">HUM</span></div>
+                      <div class="replica-card-val" id="miniLedHum">92%</div>
+                      <div class="replica-card-subval">Ambient Humidity</div>
+                    </div>
+                    <div class="replica-card" id="miniLedRainCell">
+                      <div class="replica-icon-box"><i class="fa-solid fa-cloud-rain"></i> <span class="replica-card-label">RAIN</span></div>
+                      <div class="replica-card-val" id="miniLedRain">72%</div>
+                      <div class="replica-card-subval">Chance of Rain</div>
+                    </div>
+                    <div class="replica-card" id="miniLedWeatherCell">
+                      <div class="replica-icon-box"><i class="fa-solid fa-cloud-sun" id="miniLedWeatherIcon"></i> <span class="replica-card-label">SKY</span></div>
+                      <div class="replica-condition-text" id="miniLedWeatherDesc">LIGHT DRIZZLE</div>
+                      <div class="replica-card-subval">Cloud Cover: 99%</div>
+                    </div>
+                  </div>
+
+                  <div class="replica-forecast-strip" id="miniLedForecastRow">
+                    <span class="replica-forecast-badge"><i class="fa-solid fa-bolt"></i> 3-HR FORECAST</span>
+                    <span class="replica-forecast-text">TEMP IN 3 HOURS: <strong id="miniLedForecastTemp">24.6°C</strong></span>
+                    <span class="replica-forecast-rain" id="miniLedForecastRain">RAIN: HIGH (72%)</span>
+                  </div>
+
+                  <div class="replica-announcement-bar" id="miniLedTickerRow">
+                    <div class="replica-announcement-header">
+                      <i class="fa-solid fa-bullhorn"></i>
+                    </div>
+                    <div class="replica-announcement-content-block">
+                      <div class="replica-announcement-meta-row">
+                        <span class="replica-announcement-cat">CAMPUS ANNOUNCEMENTS</span>
+                        <span class="replica-event-tag" id="miniLedMainTitleNotice">ADMISSIONS OPEN 2026</span>
+                        <span class="replica-secondary-pill" id="miniLedSecondaryNotice"><i class="fa-solid fa-shield-halved"></i> <span id="miniLedSecondaryText">Speed Limit 20 km/h</span></span>
+                      </div>
+                      <div class="replica-announcement-track">
+                        <div class="replica-announcement-content" id="miniLedTicker">
+                          Admissions Open for B.Tech / M.Tech / MBA | NAAC 'A' Grade Accredited Campus
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="led-hardware-status-bar">
+                  <span id="miniLedHwNotice" class="text-muted">
+                    <i class="fa-solid fa-circle-info"></i> Preview only — LED device not connected
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <!-- ESP32 & Node Hardware Status Card -->
+            <div class="card hardware-card">
+              <div class="card-header">
+                <div class="card-title">
+                  <i class="fa-solid fa-microchip"></i> Node & Connectivity Status
+                </div>
+                <button class="btn btn-xs btn-outline" id="btnPingHardware">
+                  <i class="fa-solid fa-signal"></i> Check Status
+                </button>
+              </div>
+              <div class="card-body">
+                <div class="status-summary-list">
+                  <div class="status-summary-item">
+                    <span class="item-title">ESP32 Sensor Unit</span>
+                    <span class="item-badge online" id="statusBadgeEsp32">ONLINE (DEMO)</span>
+                  </div>
+                  <div class="status-summary-item">
+                    <span class="item-title">Device ID</span>
+                    <span class="item-value font-mono" id="statusDeviceId">ESP32-DEMO-SIM</span>
+                  </div>
+                  <div class="status-summary-item">
+                    <span class="item-title">Operating Mode</span>
+                    <span class="item-badge simulated" id="statusOperatingMode">Simulated Demo</span>
+                  </div>
+                  <div class="status-summary-item">
+                    <span class="item-title">Sensor Last Heard</span>
+                    <span class="item-value" id="statusLastHeard">Just now</span>
+                  </div>
+                  <div class="status-summary-item">
+                    <span class="item-title">Weather API Source</span>
+                    <span class="item-value font-mono">Open-Meteo v1</span>
+                  </div>
+                  <div class="status-summary-item">
+                    <span class="item-title">Physical LED Controller</span>
+                    <span class="item-badge offline" id="statusBadgeLedController">Not Connected</span>
+                  </div>
+                </div>
+
+                <div class="simulator-quick-controls">
+                  <label class="switch-label">
+                    <span>Developer Demo Simulator:</span>
+                    <label class="switch">
+                      <input type="checkbox" id="switchDemoModeQuick" checked>
+                      <span class="slider round"></span>
+                    </label>
+                  </label>
+                  <button class="btn btn-xs btn-primary" id="btnSimulateTickQuick">
+                    <i class="fa-solid fa-bolt"></i> Generate Sensor Tick
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row: Temperature & Humidity Historical Analysis -->
+          <div class="card chart-card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-chart-area"></i> Campus Meteorological Trends
+              </div>
+              <div class="chart-controls">
+                <button class="btn btn-xs btn-outline active" data-range="24h">24 Hours</button>
+                <button class="btn btn-xs btn-outline" data-range="12h">12 Hours</button>
+                <button class="btn btn-xs btn-outline" data-range="6h">6 Hours</button>
+                <button class="btn btn-xs btn-outline" data-range="all">All Records</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-container-box">
+                <canvas id="weatherTrendsChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 2. LIVE WEATHER SECTION (Open-Meteo Deep View)                     -->
+        <!-- ================================================================= -->
+        <section id="section-weather" class="content-section">
+          <div class="section-heading-bar">
+            <div>
+              <h2 class="section-title"><i class="fa-solid fa-cloud-sun-rain"></i> Open-Meteo Weather Analysis</h2>
+              <p class="section-desc">Microclimate forecasting for Ramachandra College of Engineering campus (Vatluru, Eluru).</p>
+            </div>
+            <div class="section-actions">
+              <button class="btn btn-sm btn-secondary" id="btnForceWeatherRefresh">
+                <i class="fa-solid fa-arrows-rotate"></i> Force Fetch from Open-Meteo
+              </button>
+            </div>
+          </div>
+
+          <!-- Comparison Table: Physical Sensor vs Weather API -->
+          <div class="card mb-4">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-scale-balanced"></i> Telemetry Source Comparison: Campus Sensor vs Open-Meteo Reference
+              </div>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="data-table comparison-table">
+                  <thead>
+                    <tr>
+                      <th>Telemetry Parameter</th>
+                      <th>Primary Physical Sensor (ESP32)</th>
+                      <th>Secondary Weather API (Open-Meteo)</th>
+                      <th>Variance / Notes</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Ambient Temperature</strong></td>
+                      <td><span class="highlight-val" id="compPhysTemp">--.- °C</span> <span class="badge" id="compPhysTempBadge">PHYSICAL</span></td>
+                      <td><span class="ref-val" id="compApiTemp">--.- °C</span> <span class="badge api">REFERENCE</span></td>
+                      <td id="compTempVariance">Calculating...</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Relative Humidity</strong></td>
+                      <td><span class="highlight-val" id="compPhysHum">--.- %</span> <span class="badge" id="compPhysHumBadge">PHYSICAL</span></td>
+                      <td><span class="ref-val" id="compApiHum">--.- %</span> <span class="badge api">REFERENCE</span></td>
+                      <td id="compHumVariance">Calculating...</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Precipitation Probability</strong></td>
+                      <td><span class="text-muted">N/A (Derived from Open-Meteo)</span></td>
+                      <td><span class="highlight-val" id="compApiRain">-- %</span></td>
+                      <td>Standard Open-Meteo hourly probability for current IST hour.</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Atmospheric Condition</strong></td>
+                      <td><span class="text-muted">Sensor measures Temp/Hum only</span></td>
+                      <td><span id="compApiCondition">Fetching...</span></td>
+                      <td>WMO Code interpretation from satellite and radar model.</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 12-Hour Hourly Forecast Grid -->
+          <div class="card mb-4">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-clock-rotate-left"></i> Next 12 Hours Forecast & Rain Probability
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="forecast-hourly-grid" id="forecastHourlyGrid">
+                <div class="loading-state">
+                  <i class="fa-solid fa-spinner fa-spin"></i> Loading Open-Meteo forecast cards...
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Location & Geographic Parameters -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-location-crosshairs"></i> Station Geographic Coordinates
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="coordinates-grid">
+                <div class="coord-item">
+                  <span class="coord-label">Campus Name</span>
+                  <span class="coord-val">Ramachandra College of Engineering (RCE)</span>
+                </div>
+                <div class="coord-item">
+                  <span class="coord-label">Latitude</span>
+                  <span class="coord-val" id="geoLatitude">16.7460° N</span>
+                </div>
+                <div class="coord-item">
+                  <span class="coord-label">Longitude</span>
+                  <span class="coord-val" id="geoLongitude">81.1448° E</span>
+                </div>
+                <div class="coord-item">
+                  <span class="coord-label">Timezone</span>
+                  <span class="coord-val">Asia/Kolkata (IST: UTC +05:30)</span>
+                </div>
+                <div class="coord-item">
+                  <span class="coord-label">Cache Interval</span>
+                  <span class="coord-val">15 Minutes (Protects Open-Meteo rate quotas)</span>
+                </div>
+                <div class="coord-item">
+                  <span class="coord-label">Last API Synchronization</span>
+                  <span class="coord-val" id="geoLastSync">Syncing...</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 3. LED SCREEN MANAGEMENT SECTION                                  -->
+        <!-- ================================================================= -->
+        <section id="section-display" class="content-section">
+          <div class="section-heading-bar">
+            <div>
+              <h2 class="section-title"><i class="fa-solid fa-display"></i> Outdoor LED Screen Management</h2>
+              <p class="section-desc">Design, preview, configure, and publish messages to the physical campus LED sign.</p>
+            </div>
+            <div class="section-actions">
+              <span class="status-pill pending" id="displayStatePill">SAVED</span>
+            </div>
+          </div>
+
+          <!-- Full Live LED Display Simulation Preview -->
+          <div class="card mb-4">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-eye"></i> Real-Time Outdoor LED Matrix Board Simulation (Exact Hardware Layout)
+              </div>
+              <div class="preview-actions" style="display: flex; gap: 0.8rem; align-items: center;">
+                <a href="/screen" target="_blank" class="btn btn-sm btn-publish">
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Full Screen LED Board (F11)
+                </a>
+                <span class="badge" id="previewDeviceStatusBadge">Preview only — LED device not connected</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <!-- Outdoor LED Screen High-Fidelity Bezel -->
+              <div class="led-screen-bezel full-bezel" id="ledPreviewBezel">
+                <div class="bezel-screw tl"></div>
+                <div class="bezel-screw tr"></div>
+                <div class="bezel-screw bl"></div>
+                <div class="bezel-screw br"></div>
+                <div class="bezel-hang-bracket"></div>
+
+                <!-- Matrix Screen Area Matching Reference Hardware Photo -->
+                <div class="replica-board" id="ledMatrixScreen">
+                  <!-- Header: College Emblem, Title & Date/Time -->
+                  <div class="replica-header">
+                    <div class="replica-header-left">
+                      <img src="{{ url_for('static', filename='images/rce_emblem.svg') }}" alt="RCE Logo" class="replica-logo-img">
+                      <div class="college-text-group">
+                        <div class="replica-college-title" id="ledPreviewCollegeName">RAMACHANDRA</div>
+                        <div class="replica-college-pill" id="ledPreviewCollegeSub">COLLEGE OF ENGINEERING</div>
+                      </div>
+                    </div>
+                    <div class="replica-header-right">
+                      <div class="replica-date" id="ledPreviewDate">17 OCTOBER 2026</div>
+                      <div class="replica-time">
+                        <span id="ledPreviewClock">10:53 PM</span> <span class="replica-time-tz">IST</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- 4 Metric Panels -->
+                  <div class="replica-cards-grid">
+                    <!-- Card 1: Temperature -->
+                    <div class="replica-card" id="ledCellTemp">
+                      <div class="replica-icon-box">
+                        <i class="fa-solid fa-temperature-three-quarters"></i>
+                        <span class="replica-card-label">TEMPERATURE</span>
+                      </div>
+                      <div class="replica-card-val" id="ledValTemp">25.1°C</div>
+                      <div class="replica-card-subval">Barometer: <span id="ledPreviewBarometer">1007</span> hPa</div>
+                    </div>
+
+                    <!-- Card 2: Humidity -->
+                    <div class="replica-card" id="ledCellHum">
+                      <div class="replica-icon-box">
+                        <i class="fa-solid fa-droplet"></i>
+                        <span class="replica-card-label">HUMIDITY</span>
+                      </div>
+                      <div class="replica-card-val" id="ledValHum">92%</div>
+                      <div class="replica-card-subval">Relative ambient humidity</div>
+                    </div>
+
+                    <!-- Card 3: Chance of Rain -->
+                    <div class="replica-card" id="ledCellRain">
+                      <div class="replica-icon-box">
+                        <i class="fa-solid fa-cloud-rain"></i>
+                        <span class="replica-card-label">CHANCE OF RAIN</span>
+                      </div>
+                      <div class="replica-card-val" id="ledValRain">72%</div>
+                      <div class="replica-card-subval">Rainfall: <span id="ledPreviewRainVol">1.1</span> mm</div>
+                    </div>
+
+                    <!-- Card 4: Weather Condition -->
+                    <div class="replica-card" id="ledCellWeather">
+                      <div class="replica-icon-box">
+                        <i class="fa-solid fa-cloud-sun" id="ledValWeatherIcon"></i>
+                        <span class="replica-card-label">WEATHER CONDITION</span>
+                      </div>
+                      <div class="replica-condition-text" id="ledValWeatherDesc">LIGHT DRIZZLE</div>
+                      <div class="replica-card-subval">Cloud cover: <span id="ledPreviewCloud">99%</span></div>
+                    </div>
+                  </div>
+
+                  <!-- 3-Hour AI Forecast Strip -->
+                  <div class="replica-forecast-strip" id="ledPreviewForecastRow">
+                    <span class="replica-forecast-badge"><i class="fa-solid fa-bolt"></i> 3-HOUR AI FORECAST</span>
+                    <span class="replica-forecast-text">TEMPERATURE IN 3 HOURS: <strong id="ledPreviewForecastTemp">24.6°C</strong></span>
+                    <span class="replica-forecast-rain" id="ledPreviewForecastRain">HIGH (72%)</span>
+                  </div>
+
+                  <!-- Campus Announcement Bar with Main Title Notice & Secondary Message -->
+                  <div class="replica-announcement-bar" id="ledPreviewTickerRow">
+                    <div class="replica-announcement-header">
+                      <i class="fa-solid fa-bullhorn"></i>
+                    </div>
+                    <div class="replica-announcement-content-block">
+                      <div class="replica-announcement-meta-row">
+                        <span class="replica-announcement-cat">CAMPUS ANNOUNCEMENTS</span>
+                        <span class="replica-event-tag" id="ledPreviewMainTitleNotice">ADMISSIONS OPEN 2026</span>
+                        <span class="replica-secondary-pill" id="ledPreviewSecondaryNotice"><i class="fa-solid fa-shield-halved"></i> <span id="ledPreviewSecondaryText">Campus Speed Limit 20 km/h | Drive Safely</span></span>
+                      </div>
+                      <div class="replica-announcement-track">
+                        <div class="replica-announcement-content" id="ledPreviewAnnouncement">
+                          Admissions Open for B.Tech / M.Tech / MBA | NAAC 'A' Grade Accredited Campus
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+
+              <!-- Hardware Publishing Transparency Warning -->
+              <div class="led-publish-notice-box" id="ledPublishNoticeBox">
+                <i class="fa-solid fa-circle-exclamation text-amber"></i>
+                <span id="ledPublishNoticeText">
+                  Preview mode active: Hardware adapter configured. If the physical LED sign is disconnected, dashboard will clearly show 'Preview only — LED device not connected'.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Configuration & Editing Form -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-sliders"></i> LED Screen Parameters & Display Settings
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="formDisplayConfig" class="display-config-form">
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label for="cfgCollegeName">College Name / Banner</label>
+                    <input type="text" id="cfgCollegeName" class="form-control" maxlength="60" value="RAMACHANDRA COLLEGE OF ENGINEERING">
+                  </div>
+                  <div class="form-group col-6">
+                    <label for="cfgHeading">Display Sub-Heading</label>
+                    <input type="text" id="cfgHeading" class="form-control" maxlength="60" value="SMART CAMPUS INFORMATION DISPLAY">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label for="cfgMainTitle">Main Title Notice</label>
+                    <input type="text" id="cfgMainTitle" class="form-control" maxlength="80" value="WELCOME TO RCE CAMPUS">
+                  </div>
+                  <div class="form-group col-6">
+                    <label for="cfgSecondaryMessage">Secondary Message / Safety Notice</label>
+                    <input type="text" id="cfgSecondaryMessage" class="form-control" maxlength="100" value="Campus Speed Limit 20 km/h | Drive Safely">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="cfgAnnouncementText">Primary Announcement Text (Scrolling)</label>
+                  <textarea id="cfgAnnouncementText" class="form-control" rows="2" maxlength="300">Admissions Open for B.Tech / M.Tech / MBA | NAAC 'A' Grade Accredited Campus</textarea>
+                </div>
+
+                <div class="form-divider">Visibility Toggles</div>
+
+                <div class="toggles-grid">
+                  <label class="toggle-checkbox">
+                    <input type="checkbox" id="cfgShowDateTime" checked>
+                    <span>Date & Time</span>
+                  </label>
+                  <label class="toggle-checkbox">
+                    <input type="checkbox" id="cfgShowTemp" checked>
+                    <span>Temperature Gauge</span>
+                  </label>
+                  <label class="toggle-checkbox">
+                    <input type="checkbox" id="cfgShowHum" checked>
+                    <span>Humidity Gauge</span>
+                  </label>
+                  <label class="toggle-checkbox">
+                    <input type="checkbox" id="cfgShowRain" checked>
+                    <span>Rain Probability</span>
+                  </label>
+                  <label class="toggle-checkbox">
+                    <input type="checkbox" id="cfgShowWeatherIcon" checked>
+                    <span>Weather Symbol</span>
+                  </label>
+                  <label class="toggle-checkbox">
+                    <input type="checkbox" id="cfgShowAnnouncement" checked>
+                    <span>Scrolling Announcement</span>
+                  </label>
+                </div>
+
+                <div class="form-divider">Color & Appearance Settings</div>
+
+                <div class="form-row">
+                  <div class="form-group col-3">
+                    <label for="cfgBgColor">Screen Background</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="cfgBgColor" value="#050b14">
+                      <span class="color-hex" id="hexBgColor">#050B14</span>
+                    </div>
+                  </div>
+                  <div class="form-group col-3">
+                    <label for="cfgTextColor">Primary Text Color</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="cfgTextColor" value="#00ff66">
+                      <span class="color-hex" id="hexTextColor">#00FF66</span>
+                    </div>
+                  </div>
+                  <div class="form-group col-3">
+                    <label for="cfgAccentColor">Accent / Gold Color</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="cfgAccentColor" value="#f59e0b">
+                      <span class="color-hex" id="hexAccentColor">#F59E0B</span>
+                    </div>
+                  </div>
+                  <div class="form-group col-3">
+                    <label for="cfgScrollSpeed">Scroll Speed: <span id="valScrollSpeed">5</span></label>
+                    <input type="range" id="cfgScrollSpeed" min="1" max="10" value="5" class="range-slider">
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group col-6">
+                    <label for="cfgFontSize">Text Sizing</label>
+                    <select id="cfgFontSize" class="form-control">
+                      <option value="small">Small (High Content Density)</option>
+                      <option value="medium" selected>Medium (Standard Outdoor Legibility)</option>
+                      <option value="large">Large (High-Visibility Long Range)</option>
+                    </select>
+                  </div>
+                  <div class="form-group col-6">
+                    <label for="cfgTextAlignment">Alignment</label>
+                    <select id="cfgTextAlignment" class="form-control">
+                      <option value="center" selected>Center Aligned</option>
+                      <option value="left">Left Aligned</option>
+                      <option value="right">Right Aligned</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- Action Button Toolbar -->
+                <div class="form-actions-toolbar">
+                  <button type="button" class="btn btn-secondary" id="btnPreviewDisplay">
+                    <i class="fa-solid fa-eye"></i> Preview Changes
+                  </button>
+                  <button type="button" class="btn btn-primary" id="btnSaveDisplayDraft">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Draft
+                  </button>
+                  <button type="button" class="btn btn-publish" id="btnPublishDisplay">
+                    <i class="fa-solid fa-paper-plane"></i> Publish to LED Board
+                  </button>
+                  <button type="button" class="btn btn-outline-danger" id="btnResetDisplay">
+                    <i class="fa-solid fa-arrow-rotate-left"></i> Reset to Defaults
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 4. ANNOUNCEMENTS SECTION                                          -->
+        <!-- ================================================================= -->
+        <section id="section-announcements" class="content-section">
+          <div class="section-heading-bar">
+            <div>
+              <h2 class="section-title"><i class="fa-solid fa-bullhorn"></i> Campus Announcements</h2>
+              <p class="section-desc">Create, order, prioritize, and syndicate announcements to the outdoor LED display board.</p>
+            </div>
+            <div class="section-actions">
+              <button class="btn btn-primary" id="btnOpenAddAnnouncementModal">
+                <i class="fa-solid fa-plus"></i> Add New Announcement
+              </button>
+            </div>
+          </div>
+
+          <!-- Live Announcement Marquee Banner -->
+          <div class="card mb-4">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-scroll"></i> Outdoor Ticker Preview (Active Announcements)
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="announcement-marquee-box">
+                <div class="marquee-tag">RCE LIVE TICKER</div>
+                <div class="marquee-track">
+                  <div class="marquee-content" id="activeAnnouncementsMarquee">
+                    Loading campus announcements...
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Announcements Table -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-list-check"></i> Announcement Repository
+              </div>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="data-table" id="announcementsTable">
+                  <thead>
+                    <tr>
+                      <th style="width: 50px;">Order</th>
+                      <th>Title</th>
+                      <th>Content</th>
+                      <th style="width: 100px;">Priority</th>
+                      <th style="width: 90px;">Status</th>
+                      <th style="width: 130px;">Last Modified</th>
+                      <th style="width: 160px; text-align: center;">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="announcementsTableBody">
+                    <tr>
+                      <td colspan="7" class="text-center py-4 text-muted">
+                        <i class="fa-solid fa-spinner fa-spin"></i> Loading announcements...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 5. SENSOR HISTORY SECTION                                         -->
+        <!-- ================================================================= -->
+        <section id="section-history" class="content-section">
+          <div class="section-heading-bar">
+            <div>
+              <h2 class="section-title"><i class="fa-solid fa-chart-line"></i> Sensor Data History</h2>
+              <p class="section-desc">Audit trail of physical readings and correlation with Open-Meteo weather logs.</p>
+            </div>
+            <div class="section-actions">
+              <button class="btn btn-sm btn-secondary" id="btnRefreshHistory">
+                <i class="fa-solid fa-rotate"></i> Refresh Logs
+              </button>
+            </div>
+          </div>
+
+          <!-- History Filters -->
+          <div class="card mb-4">
+            <div class="card-body">
+              <div class="filters-row">
+                <div class="filter-group">
+                  <label for="histStartDate">Start Date</label>
+                  <input type="date" id="histStartDate" class="form-control">
+                </div>
+                <div class="filter-group">
+                  <label for="histEndDate">End Date</label>
+                  <input type="date" id="histEndDate" class="form-control">
+                </div>
+                <div class="filter-group">
+                  <label for="histSourceFilter">Data Source</label>
+                  <select id="histSourceFilter" class="form-control">
+                    <option value="all">All Sources (Physical + Simulated)</option>
+                    <option value="physical_sensor">Physical Sensor Only</option>
+                    <option value="demo_simulator">Simulated Demo Only</option>
+                  </select>
+                </div>
+                <div class="filter-group">
+                  <label for="histLimit">Records Limit</label>
+                  <select id="histLimit" class="form-control">
+                    <option value="25">25 records</option>
+                    <option value="50" selected>50 records</option>
+                    <option value="100">100 records</option>
+                    <option value="500">500 records</option>
+                  </select>
+                </div>
+                <div class="filter-group align-end">
+                  <button class="btn btn-primary" id="btnApplyHistoryFilter">
+                    <i class="fa-solid fa-filter"></i> Apply Filters
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- History Table -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-database"></i> SQLite Telemetry Logs (weather_history.db)
+              </div>
+              <span class="badge" id="historyRecordCount">0 Records</span>
+            </div>
+            <div class="card-body p-0">
+              <div class="table-responsive">
+                <table class="data-table" id="historyTable">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Timestamp (IST)</th>
+                      <th>Sensor Temp</th>
+                      <th>Sensor Humidity</th>
+                      <th>Device ID</th>
+                      <th>Source</th>
+                      <th>Rain Prob.</th>
+                      <th>Weather Code</th>
+                      <th>Ref. Temp</th>
+                      <th>Ref. Hum</th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyTableBody">
+                    <tr>
+                      <td colspan="10" class="text-center py-4 text-muted">
+                        <i class="fa-solid fa-spinner fa-spin"></i> Loading historical observations...
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 6. REPORTS & EXCEL EXPORT SECTION                                 -->
+        <!-- ================================================================= -->
+        <section id="section-reports" class="content-section">
+          <div class="section-heading-bar">
+            <div>
+              <h2 class="section-title"><i class="fa-solid fa-file-excel"></i> Reports & Excel Export</h2>
+              <p class="section-desc">Generate official, publication-ready Excel workbooks and CSV files for faculty and lab reports.</p>
+            </div>
+          </div>
+
+          <div class="export-cards-grid">
+            <!-- Excel Export Card -->
+            <div class="card export-card">
+              <div class="export-icon-box excel">
+                <i class="fa-solid fa-file-excel"></i>
+              </div>
+              <div class="export-details">
+                <h3 class="export-title">Official Excel Report</h3>
+                <p class="export-filename">RCE_Weather_Data.xlsx</p>
+                <p class="export-desc">
+                  Formatted spreadsheet generated with <code>openpyxl</code>. Includes Ramachandra College of Engineering title banner, summary metrics (min/max/average), number formatting, and styled observation table.
+                </p>
+                <a href="/api/export/excel" class="btn btn-primary btn-block" id="btnDownloadExcel">
+                  <i class="fa-solid fa-download"></i> Download Excel Workbook (.xlsx)
+                </a>
+              </div>
+            </div>
+
+            <!-- CSV Export Card -->
+            <div class="card export-card">
+              <div class="export-icon-box csv">
+                <i class="fa-solid fa-file-csv"></i>
+              </div>
+              <div class="export-details">
+                <h3 class="export-title">Raw CSV Observation Data</h3>
+                <p class="export-filename">RCE_Weather_Data.csv</p>
+                <p class="export-desc">
+                  RFC-4180 compliant CSV stream with UTF-8 BOM encoding. Ideal for Python pandas, MATLAB, R, or direct laboratory data analysis.
+                </p>
+                <a href="/api/export/csv" class="btn btn-secondary btn-block" id="btnDownloadCsv">
+                  <i class="fa-solid fa-download"></i> Download Raw CSV Data (.csv)
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Export Scope Filter Card -->
+          <div class="card mt-4">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-sliders"></i> Export Filter Options
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="filters-row">
+                <div class="filter-group">
+                  <label for="exportStartDate">Export Start Date</label>
+                  <input type="date" id="exportStartDate" class="form-control">
+                </div>
+                <div class="filter-group">
+                  <label for="exportEndDate">Export End Date</label>
+                  <input type="date" id="exportEndDate" class="form-control">
+                </div>
+                <div class="filter-group">
+                  <label for="exportSource">Include Source</label>
+                  <select id="exportSource" class="form-control">
+                    <option value="all">All Data (Physical + Simulated)</option>
+                    <option value="physical_sensor">Physical Sensor Only</option>
+                    <option value="demo_simulator">Simulated Demo Only</option>
+                  </select>
+                </div>
+                <div class="filter-group align-end">
+                  <button class="btn btn-outline" id="btnUpdateExportLinks">
+                    <i class="fa-solid fa-link"></i> Update Download URLs
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 7. APPEARANCE & THEMES SECTION                                    -->
+        <!-- ================================================================= -->
+        <section id="section-appearance" class="content-section">
+          <div class="section-heading-bar">
+            <div>
+              <h2 class="section-title"><i class="fa-solid fa-palette"></i> Appearance & Themes</h2>
+              <p class="section-desc">Customize UI color schemes, contrast profiles, and preview presets for the admin portal.</p>
+            </div>
+          </div>
+
+          <!-- Theme Presets Grid -->
+          <div class="theme-presets-grid">
+            <!-- Preset 1: RCE Navy & Gold -->
+            <div class="card theme-preset-card active" data-preset="rce_navy">
+              <div class="preset-header">
+                <h4>RCE Navy & Gold (Default)</h4>
+                <span class="badge">OFFICIAL</span>
+              </div>
+              <div class="preset-palette">
+                <span class="palette-swatch" style="background: #0A192F;" title="Deep Navy"></span>
+                <span class="palette-swatch" style="background: #112240;" title="Card Navy"></span>
+                <span class="palette-swatch" style="background: #F59E0B;" title="RCE Gold"></span>
+                <span class="palette-swatch" style="background: #00FF66;" title="LED Green"></span>
+                <span class="palette-swatch" style="background: #F8FAFC;" title="Off-White"></span>
+              </div>
+              <p class="preset-desc">Official Ramachandra College of Engineering academic colors with dark background and amber accents.</p>
+              <button class="btn btn-sm btn-primary btn-block btn-apply-preset" data-preset="rce_navy">
+                Apply RCE Navy & Gold
+              </button>
+            </div>
+
+            <!-- Preset 2: Light Professional -->
+            <div class="card theme-preset-card" data-preset="light_pro">
+              <div class="preset-header">
+                <h4>Light Professional</h4>
+              </div>
+              <div class="preset-palette">
+                <span class="palette-swatch" style="background: #F8FAFC;" title="Light Gray"></span>
+                <span class="palette-swatch" style="background: #FFFFFF;" title="Pure White"></span>
+                <span class="palette-swatch" style="background: #2563EB;" title="Cobalt Blue"></span>
+                <span class="palette-swatch" style="background: #0F172A;" title="Dark Slate"></span>
+              </div>
+              <p class="preset-desc">Clean, high-readability daytime office theme optimized for ambient daytime lighting.</p>
+              <button class="btn btn-sm btn-outline btn-block btn-apply-preset" data-preset="light_pro">
+                Apply Light Professional
+              </button>
+            </div>
+
+            <!-- Preset 3: High Contrast -->
+            <div class="card theme-preset-card" data-preset="high_contrast">
+              <div class="preset-header">
+                <h4>High Contrast</h4>
+              </div>
+              <div class="preset-palette">
+                <span class="palette-swatch" style="background: #000000;" title="OLED Black"></span>
+                <span class="palette-swatch" style="background: #121212;" title="Card Black"></span>
+                <span class="palette-swatch" style="background: #00FF66;" title="Neon Green"></span>
+                <span class="palette-swatch" style="background: #FFFF00;" title="Bright Yellow"></span>
+              </div>
+              <p class="preset-desc">Maximum contrast ratio designed for outdoor displays, night monitoring, and industrial control rooms.</p>
+              <button class="btn btn-sm btn-outline btn-block btn-apply-preset" data-preset="high_contrast">
+                Apply High Contrast
+              </button>
+            </div>
+          </div>
+
+          <!-- Custom Theme Customizer Form -->
+          <div class="card mt-4">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-sliders"></i> Custom Palette Customizer
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="formCustomTheme">
+                <div class="form-row">
+                  <div class="form-group col-3">
+                    <label for="themeDashBg">Dashboard Background</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="themeDashBg" value="#0A192F">
+                      <span class="color-hex" id="hexThemeDashBg">#0A192F</span>
+                    </div>
+                  </div>
+                  <div class="form-group col-3">
+                    <label for="themeDashCard">Card / Panel Background</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="themeDashCard" value="#112240">
+                      <span class="color-hex" id="hexThemeDashCard">#112240</span>
+                    </div>
+                  </div>
+                  <div class="form-group col-3">
+                    <label for="themeDashText">Text Color</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="themeDashText" value="#F8FAFC">
+                      <span class="color-hex" id="hexThemeDashText">#F8FAFC</span>
+                    </div>
+                  </div>
+                  <div class="form-group col-3">
+                    <label for="themeDashAccent">Accent / Brand Color</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="themeDashAccent" value="#F59E0B">
+                      <span class="color-hex" id="hexThemeDashAccent">#F59E0B</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-group mt-3" style="padding-top: 0.5rem; border-top: 1px dashed var(--border-color);">
+                  <label class="toggle-checkbox">
+                    <input type="checkbox" id="syncThemeWithLedScreen" checked>
+                    <span><strong>Synchronize with Outdoor LED Screen Display</strong> (automatically applies customized colors to LED Screen Management and Live Outdoor Screen)</span>
+                  </label>
+                </div>
+
+                <div class="form-actions-toolbar">
+                  <button type="button" class="btn btn-primary" id="btnSaveCustomTheme">
+                    <i class="fa-solid fa-floppy-disk"></i> Save Theme Settings
+                  </button>
+                  <button type="button" class="btn btn-outline" id="btnResetThemeDefault">
+                    <i class="fa-solid fa-arrow-rotate-left"></i> Reset to RCE Default
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================================================================= -->
+        <!-- 8. DEVICE SETTINGS & ESP32 INTEGRATION                            -->
+        <!-- ================================================================= -->
+        <section id="section-settings" class="content-section">
+          <div class="section-heading-bar">
+            <div>
+              <h2 class="section-title"><i class="fa-solid fa-sliders"></i> Device Settings & ESP32 Integration</h2>
+              <p class="section-desc">Hardware credentials, sensor timeout parameters, and ESP32 Arduino C++ firmware integration.</p>
+            </div>
+          </div>
+
+          <!-- Developer Simulator Control Card -->
+          <div class="card mb-4">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-flask"></i> Development Simulator Control
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="simulator-panel">
+                <div class="sim-toggle-row">
+                  <div>
+                    <h4 class="mb-1">Sensor Demo Simulation Mode</h4>
+                    <p class="text-muted mb-0">
+                      Generates realistic temperature and humidity variations matching Eluru climate. Clearly labelled as simulated data.
+                    </p>
+                  </div>
+                  <label class="switch">
+                    <input type="checkbox" id="switchDemoModeMain" checked>
+                    <span class="slider round"></span>
+                  </label>
+                </div>
+                <div class="sim-actions-row mt-3">
+                  <button class="btn btn-secondary" id="btnGenerateSimTick">
+                    <i class="fa-solid fa-bolt"></i> Generate Single Simulated Reading Tick
+                  </button>
+                  <span class="text-muted ml-3" id="simLastTickNotice">Ready</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- ESP32 Wi-Fi & REST Ingestion Specification -->
+          <div class="card mb-4">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-network-wired"></i> ESP32 Sensor Ingestion Parameters
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="settings-grid">
+                <div class="setting-item">
+                  <span class="setting-key">Ingestion Endpoint:</span>
+                  <span class="setting-val font-mono">POST http://&lt;FLASK_IP&gt;:5000/api/sensor-data</span>
+                </div>
+                <div class="setting-item">
+                  <span class="setting-key">Authentication Header:</span>
+                  <span class="setting-val font-mono">X-API-KEY: rce_esp32_secret_token_2026</span>
+                </div>
+                <div class="setting-item">
+                  <span class="setting-key">Expected Sensor Types:</span>
+                  <span class="setting-val">DHT22 (AM2302) or BME280 (I2C)</span>
+                </div>
+                <div class="setting-item">
+                  <span class="setting-key">Sensor Offline Timeout:</span>
+                  <span class="setting-val">300 seconds (5 minutes without ping triggers Offline state)</span>
+                </div>
+              </div>
+
+              <div class="curl-test-box mt-3">
+                <div class="code-header">
+                  <span>Sample Ingestion cURL Command (Windows PowerShell / Bash)</span>
+                  <button class="btn btn-xs btn-outline" onclick="copySnippet('curlTestSnippet')">
+                    <i class="fa-solid fa-copy"></i> Copy
+                  </button>
+                </div>
+                <pre id="curlTestSnippet">curl -X POST http://127.0.0.1:5000/api/sensor-data `
+  -H "Content-Type: application/json" `
+  -H "X-API-KEY: rce_esp32_secret_token_2026" `
+  -d '{"temperature": 29.8, "humidity": 64.5, "device_id": "ESP32-RCE-01"}'</pre>
+              </div>
+            </div>
+          </div>
+
+          <!-- Embedded Arduino C++ Firmware Code Snippet -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-code"></i> ESP32 Arduino C++ Firmware Source
+              </div>
+              <button class="btn btn-xs btn-secondary" onclick="copySnippet('esp32FirmwareSnippet')">
+                <i class="fa-solid fa-copy"></i> Copy Firmware Code
+              </button>
+            </div>
+            <div class="card-body">
+              <p class="text-muted">
+                Complete ESP32 code is also saved at <a href="/esp32_firmware/rce_esp32_firmware.ino" class="text-accent"><code>esp32_firmware/rce_esp32_firmware.ino</code></a>.
+                Connect DHT22 to GPIO 4 (or BME280 via SDA GPIO 21, SCL GPIO 22).
+              </p>
+              <div class="code-preview-box">
+                <pre id="esp32FirmwareSnippet">/*
+ * RCE Smart Outdoor LED Information Display Board - ESP32 Firmware
+ * Ramachandra College of Engineering, Vatluru, Eluru, AP
+ * 
+ * Target: ESP32 Dev Module
+ * Sensor: DHT22 (AM2302) on GPIO 4
+ */
+#include &lt;WiFi.h&gt;
+#include &lt;HTTPClient.h&gt;
+#include &lt;DHT.h&gt;
+
+const char* ssid = "RCE_WIFI_SSID";
+const char* password = "RCE_WIFI_PASSWORD";
+const char* serverUrl = "http://192.168.1.100:5000/api/sensor-data";
+const char* apiKey = "rce_esp32_secret_token_2026";
+const char* deviceId = "ESP32-RCE-01";
+
+#define DHTPIN 4
+#define DHTTYPE DHT22
+DHT dht(DHTPIN, DHTTYPE);
+
+void setup() {
+  Serial.begin(115200);
+  dht.begin();
+  WiFi.begin(ssid, password);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("\nWiFi Connected! IP: " + WiFi.localIP().toString());
+}
+
+void loop() {
+  if (WiFi.status() == WL_CONNECTED) {
+    float temp = dht.readTemperature();
+    float hum = dht.readHumidity();
+
+    if (!isnan(temp) &amp;&amp; !isnan(hum)) {
+      HTTPClient http;
+      http.begin(serverUrl);
+      http.addHeader("Content-Type", "application/json");
+      http.addHeader("X-API-KEY", apiKey);
+
+      String payload = "{\"temperature\":" + String(temp, 1) + 
+                       ",\"humidity\":" + String(hum, 1) + 
+                       ",\"device_id\":\"" + String(deviceId) + "\"}";
+
+      int httpResponseCode = http.POST(payload);
+      Serial.printf("POST status: %d\n", httpResponseCode);
+      http.end();
+    }
+  }
+  delay(30000); // Send reading every 30 seconds
+}</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ======================================================================= -->
+  <!-- MODALS                                                                  -->
+  <!-- ======================================================================= -->
+
+  <!-- Add/Edit Announcement Modal -->
+  <div class="modal" id="announcementModal">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h3 class="modal-title" id="announcementModalTitle">
+            <i class="fa-solid fa-bullhorn"></i> Add Campus Announcement
+          </h3>
+          <button class="modal-close-btn" id="btnCloseAnnouncementModal">&times;</button>
+        </div>
+        <form id="formAnnouncementModal">
+          <input type="hidden" id="modalAnnId" value="">
+          <div class="modal-body">
+            <div class="form-group">
+              <label for="modalAnnTitle">Announcement Title *</label>
+              <input type="text" id="modalAnnTitle" class="form-control" placeholder="e.g. Campus Placement Drive 2026" required maxlength="120">
+            </div>
+
+            <div class="form-group">
+              <label for="modalAnnContent">Announcement Notice Content *</label>
+              <textarea id="modalAnnContent" class="form-control" rows="3" placeholder="Enter message to scroll across LED outdoor display board..." required maxlength="600"></textarea>
+              <span class="char-counter"><span id="charCount">0</span>/600 characters</span>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group col-6">
+                <label for="modalAnnPriority">Priority Level</label>
+                <select id="modalAnnPriority" class="form-control">
+                  <option value="normal" selected>Normal</option>
+                  <option value="high">High (Placement / Exam)</option>
+                  <option value="emergency">Emergency / Alert</option>
+                </select>
+              </div>
+              <div class="form-group col-6">
+                <label for="modalAnnActive">Display Status</label>
+                <select id="modalAnnActive" class="form-control">
+                  <option value="1" selected>Active (Show on LED)</option>
+                  <option value="0">Inactive (Draft / Hidden)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" id="btnCancelAnnouncementModal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btnSaveAnnouncementModal">
+              <i class="fa-solid fa-floppy-disk"></i> Save Announcement
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Custom Application JavaScript -->
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+</body>
+</html>
+

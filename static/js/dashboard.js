@@ -1,0 +1,1507 @@
+/**
+ * RCE Smart Outdoor LED Information Display Board — Master Dashboard Controller
+ * Ramachandra College of Engineering, Vatluru, Eluru, Andhra Pradesh, India
+ */
+
+// Global Application State
+const AppState = {
+  currentSection: 'overview',
+  pollInterval: null,
+  trendChart: null,
+  lastWeather: null,
+  lastSensor: null,
+  displayConfig: null,
+  isDisplayFormDirty: false,
+  activeAnnouncements: [],
+  chartRange: '24h'
+};
+
+// Document Ready Initialization
+document.addEventListener('DOMContentLoaded', () => {
+  initLiveClock();
+  initNavigation();
+  initMobileDrawer();
+  initTelemetryPolling();
+  initDisplayManagement();
+  initAnnouncements();
+  initSensorHistory();
+  initReports();
+  initAppearance();
+  initDeviceSettings();
+});
+
+/* ==========================================================================
+   1. LIVE INDIAN STANDARD TIME (IST) CLOCK
+   ========================================================================== */
+function initLiveClock() {
+  function updateTime() {
+    const now = new Date();
+    // Options for Indian Standard Time
+    const timeOptions = {
+      timeZone: 'Asia/Kolkata',
+      hour12: true,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    };
+    const dateOptions = {
+      timeZone: 'Asia/Kolkata',
+      weekday: 'short',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    };
+
+    const timeStr = now.toLocaleTimeString('en-US', timeOptions);
+    const dateStr = now.toLocaleDateString('en-US', dateOptions);
+
+    // Update Header Clock
+    const elTime = document.getElementById('istLiveTime');
+    const elDate = document.getElementById('istLiveDate');
+    if (elTime) elTime.textContent = timeStr;
+    if (elDate) elDate.textContent = dateStr;
+
+    // Update Mini LED Screen Clock
+    const miniClock = document.getElementById('miniLedClock');
+    if (miniClock) miniClock.textContent = now.toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+
+    // Update Full LED Preview Clock & Date
+    const fullClock = document.getElementById('ledPreviewClock');
+    if (fullClock) fullClock.textContent = now.toLocaleTimeString('en-US', { timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true });
+
+    const fullDate = document.getElementById('ledPreviewDate');
+    if (fullDate) {
+      const day = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', day: 'numeric' });
+      const month = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'long' }).toUpperCase();
+      const year = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' });
+      fullDate.textContent = `${day} ${month} ${year}`;
+    }
+  }
+
+  updateTime();
+  setInterval(updateTime, 1000);
+}
+
+/* ==========================================================================
+   2. NAVIGATION & MOBILE DRAWER
+   ========================================================================== */
+function initNavigation() {
+  const navLinks = document.querySelectorAll('.nav-link[data-section]');
+  navLinks.forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const section = link.getAttribute('data-section');
+      switchSection(section);
+      closeMobileDrawer();
+    });
+  });
+
+  // Handle URL Hash navigation
+  if (window.location.hash) {
+    const hash = window.location.hash.replace('#', '');
+    if (document.getElementById(`section-${hash}`)) {
+      switchSection(hash);
+    }
+  }
+
+  // Global Refresh Button
+  const btnRefresh = document.getElementById('btnGlobalRefresh');
+  if (btnRefresh) {
+    btnRefresh.addEventListener('click', () => {
+      const icon = document.getElementById('globalRefreshIcon');
+      if (icon) icon.classList.add('fa-spin');
+      fetchAllData().finally(() => {
+        setTimeout(() => { if (icon) icon.classList.remove('fa-spin'); }, 500);
+        showToast('Telemetry and weather refreshed', 'success');
+      });
+    });
+  }
+
+  // Dismiss System Alert
+  const btnDismissAlert = document.getElementById('btnDismissAlert');
+  if (btnDismissAlert) {
+    btnDismissAlert.addEventListener('click', () => {
+      const banner = document.getElementById('systemAlertBanner');
+      if (banner) banner.style.display = 'none';
+    });
+  }
+}
+
+function switchSection(sectionId) {
+  AppState.currentSection = sectionId;
+  window.location.hash = sectionId;
+
+  // Update active links
+  document.querySelectorAll('.nav-link').forEach(link => {
+    link.classList.toggle('active', link.getAttribute('data-section') === sectionId);
+  });
+
+  // Update active sections
+  document.querySelectorAll('.content-section').forEach(sec => {
+    sec.classList.remove('active');
+  });
+
+  const target = document.getElementById(`section-${sectionId}`);
+  if (target) {
+    target.classList.add('active');
+    // Lazy render charts or tables when switched
+    if (sectionId === 'overview') {
+      loadTrendChart();
+    } else if (sectionId === 'history') {
+      loadHistoryTable();
+    } else if (sectionId === 'announcements') {
+      loadAnnouncementsTable();
+    }
+  }
+}
+
+function initMobileDrawer() {
+  const toggleBtn = document.getElementById('mobileToggleBtn');
+  const closeBtn = document.getElementById('sidebarCloseBtn');
+  const overlay = document.getElementById('sidebarOverlay');
+  const sidebar = document.getElementById('appSidebar');
+
+  if (toggleBtn && sidebar && overlay) {
+    toggleBtn.addEventListener('click', () => {
+      sidebar.classList.add('mobile-open');
+      overlay.classList.add('active');
+    });
+  }
+
+  if (closeBtn && sidebar && overlay) {
+    closeBtn.addEventListener('click', closeMobileDrawer);
+  }
+
+  if (overlay) {
+    overlay.addEventListener('click', closeMobileDrawer);
+  }
+}
+
+function closeMobileDrawer() {
+  const sidebar = document.getElementById('appSidebar');
+  const overlay = document.getElementById('sidebarOverlay');
+  if (sidebar) sidebar.classList.remove('mobile-open');
+  if (overlay) overlay.classList.remove('active');
+}
+
+/* ==========================================================================
+   3. TELEMETRY POLLING & LIVE UPDATES
+   ========================================================================== */
+function initTelemetryPolling() {
+  fetchAllData();
+  // Poll every 10 seconds for real-time updates
+  AppState.pollInterval = setInterval(fetchAllData, 10000);
+}
+
+async function fetchAllData() {
+  try {
+    await Promise.all([
+      fetchStatus(),
+      fetchSensorData(),
+      fetchWeather()
+    ]);
+  } catch (err) {
+    console.warn('Error polling system telemetry:', err);
+  }
+}
+
+async function fetchStatus() {
+  const res = await fetch('/api/status');
+  if (!res.ok) return;
+  const data = await res.json();
+
+  // ESP32 Hardware Status indicator
+  const sidebarDot = document.getElementById('sidebarHwDot');
+  const sidebarState = document.getElementById('sidebarHwState');
+  const badgeEsp32 = document.getElementById('statusBadgeEsp32');
+  const statusOperatingMode = document.getElementById('statusOperatingMode');
+  const statusDeviceId = document.getElementById('statusDeviceId');
+  const statusLedCtrl = document.getElementById('statusBadgeLedController');
+
+  if (sidebarDot && sidebarState) {
+    sidebarDot.className = 'hw-status-indicator ' + (data.esp32_sensor.is_online ? 'online' : 'offline');
+    sidebarState.textContent = data.esp32_sensor.status_label;
+  }
+
+  if (badgeEsp32) {
+    badgeEsp32.className = 'item-badge ' + (data.esp32_sensor.is_online ? (data.esp32_sensor.is_simulated ? 'simulated' : 'online') : 'offline');
+    badgeEsp32.textContent = data.esp32_sensor.status_label;
+  }
+
+  if (statusOperatingMode) {
+    statusOperatingMode.className = 'item-badge ' + (data.esp32_sensor.is_simulated ? 'simulated' : 'online');
+    statusOperatingMode.textContent = data.esp32_sensor.is_simulated ? 'Simulated Demo' : 'Physical Sensor';
+  }
+
+  if (statusDeviceId) statusDeviceId.textContent = data.esp32_sensor.device_id || 'None';
+
+  if (statusLedCtrl) {
+    statusLedCtrl.className = 'item-badge ' + (data.led_display.hardware_connected ? 'online' : 'offline');
+    statusLedCtrl.textContent = data.led_display.hardware_connected ? 'Synchronized' : 'Not Connected';
+  }
+
+  // Update Mini Preview Hardware Notice
+  const miniNotice = document.getElementById('miniLedHwNotice');
+  if (miniNotice) {
+    miniNotice.innerHTML = `<i class="fa-solid fa-circle-info"></i> ${data.led_display.status_notice}`;
+  }
+
+  // Update System Alert Banner
+  const banner = document.getElementById('systemAlertBanner');
+  const bannerText = document.getElementById('systemAlertText');
+  if (banner && bannerText) {
+    if (data.esp32_sensor.is_simulated) {
+      banner.style.display = 'flex';
+      bannerText.textContent = 'Notice: System running in Demo Mode with simulated sensor telemetry. Physical ESP32 not connected.';
+    } else if (!data.esp32_sensor.is_online) {
+      banner.style.display = 'flex';
+      bannerText.textContent = 'Warning: Physical ESP32 sensor offline. No ping received within timeout window.';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+}
+
+async function fetchSensorData() {
+  const res = await fetch('/api/sensor-data/latest');
+  if (!res.ok) return;
+  const data = await res.json();
+  AppState.lastSensor = data;
+
+  const reading = data.reading || {};
+  const isOnline = data.is_online;
+  const isSim = data.is_simulated;
+
+  // Temperature Elements
+  const elValTemp = document.getElementById('valTemperature');
+  const tagTempSource = document.getElementById('tempSourceTag');
+  const elTempUpdate = document.getElementById('tempUpdateTime');
+
+  if (elValTemp) {
+    elValTemp.textContent = (reading.temperature !== undefined && reading.temperature !== null) ? reading.temperature.toFixed(1) : '--.-';
+  }
+
+  if (tagTempSource) {
+    tagTempSource.className = 'source-tag ' + (isOnline ? (isSim ? 'simulated' : '') : 'offline');
+    tagTempSource.textContent = isOnline ? (isSim ? 'SIMULATED DEMO' : 'PHYSICAL SENSOR') : 'SENSOR OFFLINE';
+  }
+
+  if (elTempUpdate && reading.timestamp) {
+    elTempUpdate.textContent = reading.timestamp.split(' ')[1] || reading.timestamp;
+  }
+
+  // Humidity Elements
+  const elValHum = document.getElementById('valHumidity');
+  const tagHumSource = document.getElementById('humSourceTag');
+  if (elValHum) {
+    elValHum.textContent = (reading.humidity !== undefined && reading.humidity !== null) ? reading.humidity.toFixed(1) : '--.-';
+  }
+  if (tagHumSource) {
+    tagHumSource.className = 'source-tag ' + (isOnline ? (isSim ? 'simulated' : '') : 'offline');
+    tagHumSource.textContent = isOnline ? (isSim ? 'SIMULATED DEMO' : 'PHYSICAL SENSOR') : 'SENSOR OFFLINE';
+  }
+
+  // Mini LED Preview gauges
+  const miniTemp = document.getElementById('miniLedTemp');
+  const miniHum = document.getElementById('miniLedHum');
+  if (miniTemp) miniTemp.textContent = `${(reading.temperature || 0).toFixed(1)}°C`;
+  if (miniHum) miniHum.textContent = `${(reading.humidity || 0).toFixed(1)}%`;
+
+  // Full LED Preview gauges
+  const fullTemp = document.getElementById('ledValTemp');
+  const fullHum = document.getElementById('ledValHum');
+  if (fullTemp) fullTemp.textContent = `${(reading.temperature || 0).toFixed(1)}°C`;
+  if (fullHum) fullHum.textContent = `${(reading.humidity || 0).toFixed(1)}%`;
+
+  // Comparison Table values
+  const compPhysTemp = document.getElementById('compPhysTemp');
+  const compPhysHum = document.getElementById('compPhysHum');
+  if (compPhysTemp) compPhysTemp.textContent = `${(reading.temperature || 0).toFixed(1)} °C`;
+  if (compPhysHum) compPhysHum.textContent = `${(reading.humidity || 0).toFixed(1)} %`;
+}
+
+async function fetchWeather() {
+  const res = await fetch('/api/weather');
+  if (!res.ok) return;
+  const data = await res.json();
+  AppState.lastWeather = data;
+
+  // Rain Probability & Badge
+  const elRainProb = document.getElementById('valRainProb');
+  const badgeRain = document.getElementById('rainProbBadge');
+  const elRainUpdate = document.getElementById('rainUpdateTime');
+  const prob = (data.rain_probability !== null && data.rain_probability !== undefined) ? data.rain_probability : '--';
+
+  if (elRainProb) elRainProb.textContent = prob;
+  if (badgeRain) badgeRain.textContent = `${prob}%`;
+  if (elRainUpdate) elRainUpdate.textContent = data.last_updated_formatted ? `API: ${data.last_updated_formatted.split(',')[1] || ''}` : 'API Synced';
+
+  // Weather Condition Elements
+  const elDesc = document.getElementById('valWeatherDesc');
+  const elCode = document.getElementById('valWeatherCode');
+  const iconEl = document.getElementById('weatherIconElement');
+  const precipText = document.getElementById('precipAmountText');
+
+  if (elDesc) elDesc.textContent = data.weather_description || 'Clear';
+  if (elCode) elCode.textContent = `WMO Code ${data.weather_code !== null ? data.weather_code : '--'}`;
+  if (iconEl && data.weather_icon) {
+    iconEl.className = `fa-solid fa-${data.weather_icon}`;
+  }
+  if (precipText) {
+    precipText.innerHTML = `<i class="fa-solid fa-cloud-rain"></i> Rain: ${(data.rain || 0.0).toFixed(1)} mm | Precip: ${(data.precipitation || 0.0).toFixed(1)} mm`;
+  }
+
+  // Reference Telemetry Subtexts
+  const refTemp = document.getElementById('tempRefSubtext');
+  const refHum = document.getElementById('humRefSubtext');
+  if (refTemp) refTemp.textContent = `Open-Meteo Ref: ${(data.reference_temperature !== null) ? data.reference_temperature + '°C' : '--'}`;
+  if (refHum) refHum.textContent = `Open-Meteo Ref: ${(data.reference_humidity !== null) ? data.reference_humidity + '%' : '--'}`;
+
+  // Mini LED Preview
+  const miniRain = document.getElementById('miniLedRain');
+  const miniWeatherIcon = document.getElementById('miniLedWeatherIcon');
+  const miniWeatherDesc = document.getElementById('miniLedWeatherDesc');
+  if (miniRain) miniRain.textContent = `${prob}%`;
+  if (miniWeatherIcon && data.weather_icon) miniWeatherIcon.className = `fa-solid fa-${data.weather_icon}`;
+  if (miniWeatherDesc && data.weather_description) miniWeatherDesc.textContent = data.weather_description.toUpperCase();
+
+  // Full LED Preview
+  const fullRain = document.getElementById('ledValRain');
+  const fullWeatherIcon = document.getElementById('ledValWeatherIcon');
+  const fullWeatherDesc = document.getElementById('ledValWeatherDesc');
+  if (fullRain) fullRain.textContent = `${prob}%`;
+  if (fullWeatherIcon && data.weather_icon) fullWeatherIcon.className = `fa-solid fa-${data.weather_icon}`;
+  if (fullWeatherDesc && data.weather_description) {
+    const desc = data.weather_description.toUpperCase();
+    const words = desc.split(' ');
+    if (words.length >= 2) {
+      fullWeatherDesc.innerHTML = `${words[0]}<br>${words.slice(1).join(' ')}`;
+    } else {
+      fullWeatherDesc.textContent = desc;
+    }
+  }
+
+  // 3-Hour AI Forecast update for both previews
+  if (data.forecast_3h) {
+    const f3 = data.forecast_3h;
+    const fTempStr = `${(f3.temperature !== undefined && f3.temperature !== null) ? Number(f3.temperature).toFixed(1) : '24.6'}°C`;
+    const fRainStr = f3.rain_badge || `HIGH (${f3.rain_probability || 72}%)`;
+
+    const fullFTemp = document.getElementById('ledPreviewForecastTemp');
+    const fullFRain = document.getElementById('ledPreviewForecastRain');
+    if (fullFTemp) fullFTemp.textContent = fTempStr;
+    if (fullFRain) fullFRain.textContent = fRainStr;
+
+    const miniFTemp = document.getElementById('miniLedForecastTemp');
+    const miniFRain = document.getElementById('miniLedForecastRain');
+    if (miniFTemp) miniFTemp.textContent = fTempStr;
+    if (miniFRain) miniFRain.textContent = fRainStr;
+  }
+
+  // Telemetry details in full preview
+  if (data.cloud_cover !== undefined) {
+    const elCloud = document.getElementById('ledPreviewCloud');
+    if (elCloud) elCloud.textContent = `${data.cloud_cover}%`;
+  }
+  if (data.surface_pressure !== undefined) {
+    const elBaro = document.getElementById('ledPreviewBarometer');
+    if (elBaro) elBaro.textContent = Math.round(data.surface_pressure);
+  }
+  if (data.precipitation !== undefined || data.rain !== undefined) {
+    const rainVol = (data.precipitation || data.rain || 0.0).toFixed(1);
+    const elRainVol = document.getElementById('ledPreviewRainVol');
+    if (elRainVol) elRainVol.textContent = rainVol;
+  }
+
+  // Update Comparison Table & Variance
+  updateWeatherComparison(data);
+
+  // Update 12-Hour Hourly Forecast Grid
+  renderHourlyForecast(data.hourly_forecast || []);
+
+  // Update Coordinates Station Info
+  const geoLastSync = document.getElementById('geoLastSync');
+  if (geoLastSync) geoLastSync.textContent = data.last_updated_formatted || 'Recently';
+}
+
+function updateWeatherComparison(weather) {
+  const compApiTemp = document.getElementById('compApiTemp');
+  const compApiHum = document.getElementById('compApiHum');
+  const compApiRain = document.getElementById('compApiRain');
+  const compApiCond = document.getElementById('compApiCondition');
+  const tempVar = document.getElementById('compTempVariance');
+  const humVar = document.getElementById('compHumVariance');
+
+  if (compApiTemp) compApiTemp.textContent = `${weather.reference_temperature || '--'} °C`;
+  if (compApiHum) compApiHum.textContent = `${weather.reference_humidity || '--'} %`;
+  if (compApiRain) compApiRain.textContent = `${weather.rain_probability || 0} %`;
+  if (compApiCond) compApiCond.textContent = `${weather.weather_description} (WMO ${weather.weather_code})`;
+
+  if (AppState.lastSensor && AppState.lastSensor.reading) {
+    const sTemp = AppState.lastSensor.reading.temperature;
+    const sHum = AppState.lastSensor.reading.humidity;
+    if (sTemp && weather.reference_temperature !== null) {
+      const diffT = (sTemp - weather.reference_temperature).toFixed(1);
+      if (tempVar) tempVar.textContent = `Difference: ${diffT > 0 ? '+' : ''}${diffT} °C (Microclimate / rooftop sensor factor)`;
+    }
+    if (sHum && weather.reference_humidity !== null) {
+      const diffH = (sHum - weather.reference_humidity).toFixed(1);
+      if (humVar) humVar.textContent = `Difference: ${diffH > 0 ? '+' : ''}${diffH} %`;
+    }
+  }
+}
+
+function renderHourlyForecast(hourly) {
+  const container = document.getElementById('forecastHourlyGrid');
+  if (!container) return;
+
+  if (!hourly || hourly.length === 0) {
+    container.innerHTML = '<div class="text-muted py-3">No forecast entries available.</div>';
+    return;
+  }
+
+  container.innerHTML = hourly.map(item => `
+    <div class="hourly-card">
+      <span class="hourly-time">${item.display_time}</span>
+      <i class="fa-solid fa-${item.icon} hourly-icon" style="color: #38BDF8;"></i>
+      <span class="hourly-temp">${item.temperature !== null ? item.temperature.toFixed(1) + '°C' : '--'}</span>
+      <span class="hourly-rain-prob"><i class="fa-solid fa-droplet"></i> ${item.rain_probability}% Rain</span>
+    </div>
+  `).join('');
+}
+
+/* ==========================================================================
+   4. HISTORICAL TREND CHARTS (CHART.JS)
+   ========================================================================== */
+async function loadTrendChart() {
+  const ctx = document.getElementById('weatherTrendsChart');
+  if (!ctx) return;
+
+  try {
+    const res = await fetch(`/api/sensor-data/history?limit=100`);
+    if (!res.ok) return;
+    const data = await res.json();
+    const readings = (data.readings || []).reverse(); // Oldest to newest
+
+    const labels = readings.map(r => {
+      const parts = r.timestamp.split(' ');
+      return parts[1] ? parts[1].substring(0, 5) : r.timestamp;
+    });
+    const temps = readings.map(r => r.temperature);
+    const hums = readings.map(r => r.humidity);
+
+    if (AppState.trendChart) {
+      AppState.trendChart.data.labels = labels;
+      AppState.trendChart.data.datasets[0].data = temps;
+      AppState.trendChart.data.datasets[1].data = hums;
+      AppState.trendChart.update();
+      return;
+    }
+
+    AppState.trendChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Temperature (°C)',
+            data: temps,
+            borderColor: '#F59E0B',
+            backgroundColor: 'rgba(245, 158, 11, 0.1)',
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: true,
+            yAxisID: 'y'
+          },
+          {
+            label: 'Relative Humidity (%)',
+            data: hums,
+            borderColor: '#38BDF8',
+            backgroundColor: 'rgba(56, 189, 248, 0.08)',
+            borderWidth: 2.5,
+            tension: 0.35,
+            fill: true,
+            yAxisID: 'y1'
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        plugins: {
+          legend: {
+            position: 'top',
+            labels: { color: '#CBD5E1', font: { family: 'Inter', size: 12 } }
+          },
+          tooltip: {
+            backgroundColor: '#07101E',
+            borderColor: '#1E293B',
+            borderWidth: 1,
+            titleColor: '#F8FAFC',
+            bodyColor: '#CBD5E1'
+          }
+        },
+        scales: {
+          x: {
+            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+            ticks: { color: '#94A3B8', font: { family: 'JetBrains Mono', size: 11 } }
+          },
+          y: {
+            type: 'linear',
+            display: true,
+            position: 'left',
+            title: { display: true, text: 'Temperature (°C)', color: '#F59E0B' },
+            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+            ticks: { color: '#F59E0B', font: { family: 'JetBrains Mono' } }
+          },
+          y1: {
+            type: 'linear',
+            display: true,
+            position: 'right',
+            title: { display: true, text: 'Humidity (%)', color: '#38BDF8' },
+            grid: { drawOnChartArea: false },
+            ticks: { color: '#38BDF8', font: { family: 'JetBrains Mono' } }
+          }
+        }
+      }
+    });
+  } catch (err) {
+    console.warn('Error loading chart:', err);
+  }
+}
+
+/* ==========================================================================
+   5. LED SCREEN MANAGEMENT & LIVE PREVIEW
+   ========================================================================== */
+function initDisplayManagement() {
+  const form = document.getElementById('formDisplayConfig');
+  if (!form) return;
+
+  // Real-time two-way synchronization on input without losing user typing
+  const inputs = [
+    'cfgCollegeName', 'cfgHeading', 'cfgMainTitle', 'cfgSecondaryMessage',
+    'cfgAnnouncementText', 'cfgBgColor', 'cfgTextColor', 'cfgAccentColor',
+    'cfgScrollSpeed', 'cfgFontSize', 'cfgTextAlignment'
+  ];
+
+  inputs.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', () => {
+        AppState.isDisplayFormDirty = true;
+        updateLiveDisplayPreview();
+        const statePill = document.getElementById('displayStatePill');
+        if (statePill) {
+          statePill.className = 'status-pill pending';
+          statePill.innerHTML = '<i class="fa-solid fa-pen"></i> DRAFT (UNSAVED)';
+        }
+      });
+    }
+  });
+
+  // Checkbox toggles
+  const toggles = [
+    'cfgShowDateTime', 'cfgShowTemp', 'cfgShowHum', 'cfgShowRain',
+    'cfgShowWeatherIcon', 'cfgShowAnnouncement'
+  ];
+  toggles.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('change', () => {
+        AppState.isDisplayFormDirty = true;
+        updateLiveDisplayPreview();
+        const statePill = document.getElementById('displayStatePill');
+        if (statePill) {
+          statePill.className = 'status-pill pending';
+          statePill.innerHTML = '<i class="fa-solid fa-pen"></i> DRAFT (UNSAVED)';
+        }
+      });
+    }
+  });
+
+  // Action Buttons
+  document.getElementById('btnPreviewDisplay')?.addEventListener('click', () => {
+    updateLiveDisplayPreview();
+    showToast('Live LED preview refreshed with unsaved changes', 'info');
+  });
+
+  document.getElementById('btnSaveDisplayDraft')?.addEventListener('click', saveDisplayDraft);
+  document.getElementById('btnPublishDisplay')?.addEventListener('click', publishDisplayConfig);
+  document.getElementById('btnResetDisplay')?.addEventListener('click', resetDisplayDefaults);
+
+  // Initial load on page ready
+  fetchDisplayConfig(true);
+}
+
+async function fetchDisplayConfig(force = false) {
+  const res = await fetch('/api/display-config');
+  if (!res.ok) return;
+  const data = await res.json();
+  AppState.displayConfig = data.config;
+
+  // Protect user typing: Never overwrite form inputs if user is currently focused or has modified fields
+  const activeEl = document.activeElement;
+  const isEditing = activeEl && activeEl.closest('#formDisplayConfig');
+
+  if (force || (!AppState.isDisplayFormDirty && !isEditing)) {
+    populateDisplayForm(data.config);
+    updateLiveDisplayPreview();
+  }
+
+  // Status Badge (only update if not currently being edited by user)
+  const statePill = document.getElementById('displayStatePill');
+  const miniBadge = document.getElementById('miniPreviewStatusBadge');
+  if (statePill && !AppState.isDisplayFormDirty) {
+    statePill.className = 'status-pill ' + (data.is_published ? 'online' : 'pending');
+    statePill.textContent = data.is_published ? 'PUBLISHED' : 'DRAFT (PENDING PUBLISH)';
+  }
+  if (miniBadge) {
+    miniBadge.className = 'badge ' + (data.is_published ? 'online' : 'simulated');
+    miniBadge.textContent = data.is_published ? 'PUBLISHED' : 'DRAFT';
+  }
+
+  // Hardware Status Notice
+  const noticeText = document.getElementById('ledPublishNoticeText');
+  const noticeBox = document.getElementById('ledPublishNoticeBox');
+  const deviceBadge = document.getElementById('previewDeviceStatusBadge');
+  if (noticeText && noticeBox) {
+    noticeText.textContent = data.status_notice;
+    if (deviceBadge) deviceBadge.textContent = data.status_notice;
+  }
+}
+
+function populateDisplayForm(cfg) {
+  if (!cfg) return;
+  setVal('cfgCollegeName', cfg.college_name);
+  setVal('cfgHeading', cfg.heading);
+  setVal('cfgMainTitle', cfg.main_title);
+  setVal('cfgSecondaryMessage', cfg.secondary_message);
+  setVal('cfgAnnouncementText', cfg.announcement_text);
+
+  setCheck('cfgShowDateTime', cfg.show_datetime);
+  setCheck('cfgShowTemp', cfg.show_temperature);
+  setCheck('cfgShowHum', cfg.show_humidity);
+  setCheck('cfgShowRain', cfg.show_rain_prob);
+  setCheck('cfgShowWeatherIcon', cfg.show_weather_icon);
+  setCheck('cfgShowAnnouncement', cfg.show_announcement);
+
+  setVal('cfgBgColor', cfg.bg_color || '#050b14');
+  setVal('cfgTextColor', cfg.text_color || '#00ff66');
+  setVal('cfgAccentColor', cfg.accent_color || '#f59e0b');
+  setVal('cfgScrollSpeed', cfg.scroll_speed || 5);
+  setVal('cfgFontSize', cfg.font_size || 'medium');
+  setVal('cfgTextAlignment', cfg.text_alignment || 'center');
+
+  // Update Hex Spans
+  const hexBg = document.getElementById('hexBgColor');
+  const hexText = document.getElementById('hexTextColor');
+  const hexAccent = document.getElementById('hexAccentColor');
+  const valSpeed = document.getElementById('valScrollSpeed');
+  if (hexBg) hexBg.textContent = (cfg.bg_color || '#050B14').toUpperCase();
+  if (hexText) hexText.textContent = (cfg.text_color || '#00FF66').toUpperCase();
+  if (hexAccent) hexAccent.textContent = (cfg.accent_color || '#F59E0B').toUpperCase();
+  if (valSpeed) valSpeed.textContent = cfg.scroll_speed || 5;
+}
+
+function updateLiveDisplayPreview() {
+  const collegeName = getVal('cfgCollegeName') || 'RAMACHANDRA COLLEGE OF ENGINEERING';
+  const heading = getVal('cfgHeading') || 'SMART CAMPUS INFORMATION DISPLAY';
+  const mainTitle = getVal('cfgMainTitle') || 'ADMISSIONS OPEN 2026';
+  const secondary = getVal('cfgSecondaryMessage') || '';
+  const announcement = getVal('cfgAnnouncementText') || '';
+
+  const showTime = getCheck('cfgShowDateTime');
+  const showTemp = getCheck('cfgShowTemp');
+  const showHum = getCheck('cfgShowHum');
+  const showRain = getCheck('cfgShowRain');
+  const showIcon = getCheck('cfgShowWeatherIcon');
+  const showAnn = getCheck('cfgShowAnnouncement');
+
+  const bgColor = getVal('cfgBgColor') || '#F5F6F8';
+  const textColor = getVal('cfgTextColor') || '#1E242B';
+  const accentColor = getVal('cfgAccentColor') || '#D9531E';
+  const speed = parseInt(getVal('cfgScrollSpeed') || '5', 10);
+  const fontSize = getVal('cfgFontSize') || 'medium';
+  const align = getVal('cfgTextAlignment') || 'center';
+
+  // Update Hex Text Spans in Section 3
+  const hexBg = document.getElementById('hexBgColor');
+  const hexText = document.getElementById('hexTextColor');
+  const hexAccent = document.getElementById('hexAccentColor');
+  const valSpeed = document.getElementById('valScrollSpeed');
+  if (hexBg) hexBg.textContent = bgColor.toUpperCase();
+  if (hexText) hexText.textContent = textColor.toUpperCase();
+  if (hexAccent) hexAccent.textContent = accentColor.toUpperCase();
+  if (valSpeed) valSpeed.textContent = speed;
+
+  // Apply colors and styling to BOTH screens: #ledMatrixScreen and #miniLedScreen
+  const screens = [
+    document.getElementById('ledMatrixScreen'),
+    document.getElementById('miniLedScreen')
+  ];
+
+  const duration = Math.max(8, 42 - (speed * 3.2));
+
+  screens.forEach(s => {
+    if (!s) return;
+    s.style.setProperty('--replica-bg', bgColor);
+    s.style.setProperty('--replica-text', textColor);
+    s.style.setProperty('--replica-accent', accentColor);
+    s.style.setProperty('--led-scroll-duration', `${duration}s`);
+    s.style.backgroundColor = bgColor;
+    s.style.color = textColor;
+  });
+
+  // College Name & Subtitle on both previews
+  const parts = collegeName.split(' ');
+  const colMain = parts[0] || 'RAMACHANDRA';
+  const colSub = parts.slice(1).join(' ') || 'COLLEGE OF ENGINEERING';
+
+  const elCollege = document.getElementById('ledPreviewCollegeName');
+  const elCollegeSub = document.getElementById('ledPreviewCollegeSub');
+  if (elCollege) elCollege.textContent = colMain;
+  if (elCollegeSub) elCollegeSub.textContent = colSub;
+
+  const miniCollege = document.getElementById('miniLedCollege');
+  const miniCollegeSub = document.getElementById('miniLedCollegeSub');
+  if (miniCollege) miniCollege.textContent = colMain;
+  if (miniCollegeSub) miniCollegeSub.textContent = colSub;
+
+  // Primary Title Notice on both previews
+  const elMainNotice = document.getElementById('ledPreviewMainTitleNotice');
+  const miniMainNotice = document.getElementById('miniLedMainTitleNotice');
+  if (elMainNotice) elMainNotice.textContent = mainTitle;
+  if (miniMainNotice) miniMainNotice.textContent = mainTitle;
+
+  // Secondary Notice & Pill on both previews
+  const hasSecondary = Boolean(secondary && secondary.trim().length > 0);
+  const elSec = document.getElementById('ledPreviewSecondaryText');
+  const miniSec = document.getElementById('miniLedSecondaryText');
+  if (elSec) elSec.textContent = secondary;
+  if (miniSec) miniSec.textContent = secondary;
+
+  const elSecBox = document.getElementById('ledPreviewSecondaryNotice');
+  const miniSecBox = document.getElementById('miniLedSecondaryNotice');
+  if (elSecBox) elSecBox.style.display = hasSecondary ? 'inline-flex' : 'none';
+  if (miniSecBox) miniSecBox.style.display = hasSecondary ? 'inline-flex' : 'none';
+
+  // Announcement Content on both previews
+  const elAnn = document.getElementById('ledPreviewAnnouncement');
+  const miniAnn = document.getElementById('miniLedTicker');
+  if (elAnn) elAnn.textContent = announcement;
+  if (miniAnn) miniAnn.textContent = announcement;
+
+  // Visibility Toggles for both previews
+  setDisplay('ledPreviewClock', showTime);
+  setDisplay('miniLedClock', showTime);
+
+  setDisplay('ledCellTemp', showTemp);
+  setDisplay('miniLedTempCell', showTemp);
+
+  setDisplay('ledCellHum', showHum);
+  setDisplay('miniLedHumCell', showHum);
+
+  setDisplay('ledCellRain', showRain);
+  setDisplay('miniLedRainCell', showRain);
+
+  setDisplay('ledCellWeather', showIcon);
+  setDisplay('miniLedWeatherCell', showIcon);
+
+  setDisplay('ledPreviewTickerRow', showAnn);
+  setDisplay('miniLedTickerRow', showAnn);
+}
+
+function collectDisplayFormData() {
+  return {
+    college_name: getVal('cfgCollegeName'),
+    heading: getVal('cfgHeading'),
+    main_title: getVal('cfgMainTitle'),
+    secondary_message: getVal('cfgSecondaryMessage'),
+    announcement_text: getVal('cfgAnnouncementText'),
+    show_datetime: getCheck('cfgShowDateTime'),
+    show_temperature: getCheck('cfgShowTemp'),
+    show_humidity: getCheck('cfgShowHum'),
+    show_rain_prob: getCheck('cfgShowRain'),
+    show_weather_icon: getCheck('cfgShowWeatherIcon'),
+    show_announcement: getCheck('cfgShowAnnouncement'),
+    bg_color: getVal('cfgBgColor'),
+    text_color: getVal('cfgTextColor'),
+    accent_color: getVal('cfgAccentColor'),
+    scroll_speed: parseInt(getVal('cfgScrollSpeed'), 10),
+    font_size: getVal('cfgFontSize'),
+    text_alignment: getVal('cfgTextAlignment')
+  };
+}
+
+async function saveDisplayDraft() {
+  const payload = collectDisplayFormData();
+  try {
+    const res = await fetch('/api/display-config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await res.json();
+    if (res.ok) {
+      AppState.isDisplayFormDirty = false;
+      showToast('Display draft saved successfully', 'success');
+      const statePill = document.getElementById('displayStatePill');
+      if (statePill) {
+        statePill.className = 'status-pill pending';
+        statePill.textContent = 'DRAFT (SAVED)';
+      }
+      fetchDisplayConfig(false);
+      // Synchronize with Announcements table
+      loadAnnouncementsTable();
+    } else {
+      showToast(result.message || 'Error saving display draft', 'danger');
+    }
+  } catch (err) {
+    showToast('Failed to save draft: ' + err.message, 'danger');
+  }
+}
+
+async function publishDisplayConfig() {
+  // First save any unsaved form edits
+  await saveDisplayDraft();
+
+  try {
+    const res = await fetch('/api/display-config/publish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    const result = await res.json();
+
+    AppState.isDisplayFormDirty = false;
+    if (result.hardware_connected) {
+      showToast('Successfully published and synchronized with physical LED hardware!', 'success');
+    } else {
+      showToast(`Published to service: ${result.hardware_message}`, 'warning');
+    }
+    const statePill = document.getElementById('displayStatePill');
+    if (statePill) {
+      statePill.className = 'status-pill online';
+      statePill.textContent = 'PUBLISHED';
+    }
+    fetchDisplayConfig(true);
+    // Synchronize with Announcements table
+    loadAnnouncementsTable();
+  } catch (err) {
+    showToast('Publish error: ' + err.message, 'danger');
+  }
+}
+
+async function resetDisplayDefaults() {
+  if (!confirm('Are you sure you want to reset all display settings back to college factory defaults?')) return;
+  try {
+    const res = await fetch('/api/display-config/reset', { method: 'POST' });
+    if (res.ok) {
+      AppState.isDisplayFormDirty = false;
+      showToast('Display settings reset to college defaults', 'success');
+      fetchDisplayConfig(true);
+    }
+  } catch (err) {
+    showToast('Reset failed: ' + err.message, 'danger');
+  }
+}
+
+/* ==========================================================================
+   6. ANNOUNCEMENTS CRUD & MARQUEE
+   ========================================================================== */
+function initAnnouncements() {
+  loadAnnouncementsTable();
+
+  // Character counter
+  const contentArea = document.getElementById('modalAnnContent');
+  const counter = document.getElementById('charCount');
+  if (contentArea && counter) {
+    contentArea.addEventListener('input', () => {
+      counter.textContent = contentArea.value.length;
+    });
+  }
+
+  // Open Add Modal
+  document.getElementById('btnOpenAddAnnouncementModal')?.addEventListener('click', () => {
+    openAnnouncementModal();
+  });
+
+  // Close Modal
+  document.getElementById('btnCloseAnnouncementModal')?.addEventListener('click', closeAnnouncementModal);
+  document.getElementById('btnCancelAnnouncementModal')?.addEventListener('click', closeAnnouncementModal);
+
+  // Form Submit
+  document.getElementById('formAnnouncementModal')?.addEventListener('submit', handleSaveAnnouncement);
+}
+
+async function loadAnnouncementsTable() {
+  const tbody = document.getElementById('announcementsTableBody');
+  const countBadge = document.getElementById('announcementCountBadge');
+  const marquee = document.getElementById('activeAnnouncementsMarquee');
+
+  try {
+    const res = await fetch('/api/announcements');
+    if (!res.ok) return;
+    const data = await res.json();
+    const items = data.announcements || [];
+    AppState.activeAnnouncements = items.filter(a => a.is_active);
+
+    if (countBadge) countBadge.textContent = AppState.activeAnnouncements.length;
+
+    // Update Live Marquee Ticker
+    if (marquee) {
+      if (AppState.activeAnnouncements.length > 0) {
+        marquee.textContent = AppState.activeAnnouncements.map(a => `★ ${a.title.toUpperCase()}: ${a.content}`).join('   |   ');
+      } else {
+        marquee.textContent = 'Ramachandra College of Engineering — Smart Outdoor LED Information Display Board';
+      }
+    }
+
+    if (!tbody) return;
+
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No campus announcements configured. Click "Add New Announcement" to create one.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = items.map((item, idx) => `
+      <tr>
+        <td class="font-mono text-center">${item.display_order}</td>
+        <td><strong>${escapeHtml(item.title)}</strong></td>
+        <td><div style="max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${escapeHtml(item.content)}</div></td>
+        <td>
+          <span class="badge priority-${item.priority}">${item.priority.toUpperCase()}</span>
+        </td>
+        <td>
+          <button class="btn btn-xs ${item.is_active ? 'btn-publish' : 'btn-outline'}" onclick="toggleAnnouncementStatus(${item.id})">
+            ${item.is_active ? '<i class="fa-solid fa-check"></i> Active' : 'Inactive'}
+          </button>
+        </td>
+        <td class="text-muted" style="font-size: 0.75rem;">${item.updated_at}</td>
+        <td style="text-align: center;">
+          <button class="btn btn-xs btn-secondary" onclick="editAnnouncement(${item.id})" title="Edit">
+            <i class="fa-solid fa-pen-to-square"></i>
+          </button>
+          <button class="btn btn-xs btn-outline-danger" onclick="deleteAnnouncement(${item.id})" title="Delete">
+            <i class="fa-solid fa-trash"></i>
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    console.warn('Error loading announcements:', err);
+  }
+}
+
+function openAnnouncementModal(item = null) {
+  const modal = document.getElementById('announcementModal');
+  const title = document.getElementById('announcementModalTitle');
+  const idInput = document.getElementById('modalAnnId');
+  const titleInput = document.getElementById('modalAnnTitle');
+  const contentInput = document.getElementById('modalAnnContent');
+  const priorityInput = document.getElementById('modalAnnPriority');
+  const activeInput = document.getElementById('modalAnnActive');
+  const charCount = document.getElementById('charCount');
+
+  if (item) {
+    title.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> Edit Campus Announcement';
+    idInput.value = item.id;
+    titleInput.value = item.title;
+    contentInput.value = item.content;
+    priorityInput.value = item.priority;
+    activeInput.value = item.is_active ? '1' : '0';
+    if (charCount) charCount.textContent = item.content.length;
+  } else {
+    title.innerHTML = '<i class="fa-solid fa-bullhorn"></i> Add Campus Announcement';
+    idInput.value = '';
+    titleInput.value = '';
+    contentInput.value = '';
+    priorityInput.value = 'normal';
+    activeInput.value = '1';
+    if (charCount) charCount.textContent = '0';
+  }
+
+  if (modal) modal.classList.add('active');
+}
+
+function closeAnnouncementModal() {
+  const modal = document.getElementById('announcementModal');
+  if (modal) modal.classList.remove('active');
+}
+
+async function handleSaveAnnouncement(e) {
+  e.preventDefault();
+  const id = document.getElementById('modalAnnId').value;
+  const payload = {
+    title: document.getElementById('modalAnnTitle').value.trim(),
+    content: document.getElementById('modalAnnContent').value.trim(),
+    priority: document.getElementById('modalAnnPriority').value,
+    is_active: document.getElementById('modalAnnActive').value === '1'
+  };
+
+  try {
+    let res;
+    if (id) {
+      res = await fetch(`/api/announcements/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } else {
+      res = await fetch('/api/announcements', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    if (res.ok) {
+      showToast('Announcement saved successfully', 'success');
+      closeAnnouncementModal();
+      loadAnnouncementsTable();
+      // Synchronize with LED screen management and live previews
+      fetchDisplayConfig(true);
+    } else {
+      const err = await res.json();
+      showToast(err.message || 'Error saving announcement', 'danger');
+    }
+  } catch (err) {
+    showToast('Failed to save announcement: ' + err.message, 'danger');
+  }
+}
+
+async function toggleAnnouncementStatus(id) {
+  try {
+    const res = await fetch(`/api/announcements/${id}/toggle`, { method: 'POST' });
+    if (res.ok) {
+      showToast('Announcement status updated', 'success');
+      loadAnnouncementsTable();
+      // Synchronize with LED screen management and live previews
+      fetchDisplayConfig(true);
+    }
+  } catch (err) {
+    showToast('Status update failed: ' + err.message, 'danger');
+  }
+}
+
+async function editAnnouncement(id) {
+  try {
+    const res = await fetch('/api/announcements');
+    const data = await res.json();
+    const item = (data.announcements || []).find(a => a.id === id);
+    if (item) openAnnouncementModal(item);
+  } catch (err) {
+    showToast('Error opening announcement: ' + err.message, 'danger');
+  }
+}
+
+async function deleteAnnouncement(id) {
+  if (!confirm('Are you sure you want to permanently delete this announcement?')) return;
+  try {
+    const res = await fetch(`/api/announcements/${id}`, { method: 'DELETE' });
+    if (res.ok) {
+      showToast('Announcement deleted', 'success');
+      loadAnnouncementsTable();
+      // Synchronize with LED screen management and live previews
+      fetchDisplayConfig(true);
+    }
+  } catch (err) {
+    showToast('Delete failed: ' + err.message, 'danger');
+  }
+}
+
+/* ==========================================================================
+   7. SENSOR HISTORY AUDIT TABLE
+   ========================================================================== */
+function initSensorHistory() {
+  document.getElementById('btnRefreshHistory')?.addEventListener('click', loadHistoryTable);
+  document.getElementById('btnApplyHistoryFilter')?.addEventListener('click', loadHistoryTable);
+}
+
+async function loadHistoryTable() {
+  const tbody = document.getElementById('historyTableBody');
+  const countBadge = document.getElementById('historyRecordCount');
+  if (!tbody) return;
+
+  const startDate = getVal('histStartDate');
+  const endDate = getVal('histEndDate');
+  const source = getVal('histSourceFilter') || 'all';
+  const limit = getVal('histLimit') || 50;
+
+  let url = `/api/sensor-data/history?limit=${limit}&source=${source}`;
+  if (startDate) url += `&start_date=${startDate}`;
+  if (endDate) url += `&end_date=${endDate}`;
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return;
+    const data = await res.json();
+    const records = data.readings || [];
+
+    if (countBadge) countBadge.textContent = `${records.length} Records`;
+
+    if (records.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="10" class="text-center py-4 text-muted">No historical sensor records match the selected filter criteria.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = records.map(r => {
+      const isSim = (r.source === 'demo_simulator');
+      return `
+        <tr>
+          <td class="font-mono text-center">${r.id}</td>
+          <td class="font-mono">${r.timestamp}</td>
+          <td class="font-mono font-bold" style="color: #F59E0B;">${r.temperature.toFixed(1)} °C</td>
+          <td class="font-mono" style="color: #38BDF8;">${r.humidity.toFixed(1)} %</td>
+          <td class="font-mono">${r.device_id}</td>
+          <td>
+            <span class="source-tag ${isSim ? 'simulated' : ''}">
+              ${isSim ? 'SIMULATOR' : 'PHYSICAL'}
+            </span>
+          </td>
+          <td class="font-mono">${r.rain_probability !== null ? r.rain_probability + '%' : '-'}</td>
+          <td class="font-mono">${r.weather_code !== null ? r.weather_code : '-'}</td>
+          <td class="font-mono text-muted">${r.open_meteo_temp !== null ? r.open_meteo_temp + '°C' : '-'}</td>
+          <td class="font-mono text-muted">${r.open_meteo_humidity !== null ? r.open_meteo_humidity + '%' : '-'}</td>
+        </tr>
+      `;
+    }).join('');
+  } catch (err) {
+    console.warn('Error loading history table:', err);
+  }
+}
+
+/* ==========================================================================
+   8. REPORTS & EXCEL EXPORTS
+   ========================================================================== */
+function initReports() {
+  document.getElementById('btnUpdateExportLinks')?.addEventListener('click', updateExportUrls);
+}
+
+function updateExportUrls() {
+  const start = getVal('exportStartDate');
+  const end = getVal('exportEndDate');
+  const source = getVal('exportSource');
+
+  let params = new URLSearchParams();
+  if (start) params.append('start_date', start);
+  if (end) params.append('end_date', end);
+  if (source && source !== 'all') params.append('source', source);
+
+  const query = params.toString() ? `?${params.toString()}` : '';
+  const excelBtn = document.getElementById('btnDownloadExcel');
+  const csvBtn = document.getElementById('btnDownloadCsv');
+
+  if (excelBtn) excelBtn.href = `/api/export/excel${query}`;
+  if (csvBtn) csvBtn.href = `/api/export/csv${query}`;
+
+  showToast('Export download URLs synchronized with filter dates', 'info');
+}
+
+/* ==========================================================================
+   9. APPEARANCE & THEME CONTROLS
+   ========================================================================== */
+function initAppearance() {
+  // Real-time custom palette color picker listeners
+  const colorMap = [
+    { input: 'themeDashBg', hex: 'hexThemeDashBg', cfgTarget: 'cfgBgColor' },
+    { input: 'themeDashCard', hex: 'hexThemeDashCard', cfgTarget: null },
+    { input: 'themeDashText', hex: 'hexThemeDashText', cfgTarget: 'cfgTextColor' },
+    { input: 'themeDashAccent', hex: 'hexThemeDashAccent', cfgTarget: 'cfgAccentColor' }
+  ];
+
+  colorMap.forEach(item => {
+    const el = document.getElementById(item.input);
+    const hex = document.getElementById(item.hex);
+    if (!el) return;
+
+    el.addEventListener('input', () => {
+      if (hex) hex.textContent = el.value.toUpperCase();
+      const syncWithLed = document.getElementById('syncThemeWithLedScreen')?.checked;
+      if (syncWithLed && item.cfgTarget) {
+        setVal(item.cfgTarget, el.value);
+        AppState.isDisplayFormDirty = true;
+        updateLiveDisplayPreview();
+      }
+    });
+  });
+
+  // Preset buttons
+  document.querySelectorAll('.btn-apply-preset').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const preset = btn.getAttribute('data-preset');
+      applyThemePreset(preset);
+    });
+  });
+
+  document.getElementById('btnSaveCustomTheme')?.addEventListener('click', saveCustomTheme);
+  document.getElementById('btnResetThemeDefault')?.addEventListener('click', () => applyThemePreset('rce_navy'));
+
+  // Load saved theme on startup
+  loadTheme();
+}
+
+async function loadTheme() {
+  try {
+    const res = await fetch('/api/theme');
+    if (!res.ok) return;
+    const data = await res.json();
+    const theme = data.theme || {};
+
+    if (theme.dash_bg) {
+      setVal('themeDashBg', theme.dash_bg);
+      const hex = document.getElementById('hexThemeDashBg');
+      if (hex) hex.textContent = theme.dash_bg.toUpperCase();
+    }
+    if (theme.dash_card) {
+      setVal('themeDashCard', theme.dash_card);
+      const hex = document.getElementById('hexThemeDashCard');
+      if (hex) hex.textContent = theme.dash_card.toUpperCase();
+    }
+    if (theme.dash_text) {
+      setVal('themeDashText', theme.dash_text);
+      const hex = document.getElementById('hexThemeDashText');
+      if (hex) hex.textContent = theme.dash_text.toUpperCase();
+    }
+    if (theme.dash_accent) {
+      setVal('themeDashAccent', theme.dash_accent);
+      const hex = document.getElementById('hexThemeDashAccent');
+      if (hex) hex.textContent = theme.dash_accent.toUpperCase();
+    }
+
+    if (theme.preset_id) {
+      document.body.setAttribute('data-theme', theme.preset_id);
+      document.querySelectorAll('.theme-preset-card').forEach(card => {
+        card.classList.toggle('active', card.getAttribute('data-preset') === theme.preset_id);
+      });
+    }
+  } catch (err) {
+    console.debug('Theme initialization tick');
+  }
+}
+
+async function applyThemePreset(presetId) {
+  try {
+    const res = await fetch('/api/theme/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ preset_id: presetId })
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const theme = data.theme_info?.theme || {};
+
+      document.body.setAttribute('data-theme', presetId);
+      document.querySelectorAll('.theme-preset-card').forEach(card => {
+        card.classList.toggle('active', card.getAttribute('data-preset') === presetId);
+      });
+
+      // Update Custom Palette input controls & hex badges
+      if (theme.dash_bg) { setVal('themeDashBg', theme.dash_bg); const el = document.getElementById('hexThemeDashBg'); if (el) el.textContent = theme.dash_bg.toUpperCase(); }
+      if (theme.dash_card) { setVal('themeDashCard', theme.dash_card); const el = document.getElementById('hexThemeDashCard'); if (el) el.textContent = theme.dash_card.toUpperCase(); }
+      if (theme.dash_text) { setVal('themeDashText', theme.dash_text); const el = document.getElementById('hexThemeDashText'); if (el) el.textContent = theme.dash_text.toUpperCase(); }
+      if (theme.dash_accent) { setVal('themeDashAccent', theme.dash_accent); const el = document.getElementById('hexThemeDashAccent'); if (el) el.textContent = theme.dash_accent.toUpperCase(); }
+
+      const syncWithLed = document.getElementById('syncThemeWithLedScreen')?.checked;
+      if (syncWithLed) {
+        const ledBg = theme.led_bg || theme.dash_bg;
+        const ledText = theme.led_text || theme.dash_text;
+        const ledAccent = theme.led_accent || theme.dash_accent;
+        setVal('cfgBgColor', ledBg);
+        setVal('cfgTextColor', ledText);
+        setVal('cfgAccentColor', ledAccent);
+        updateLiveDisplayPreview();
+        await saveDisplayDraft();
+      }
+
+      showToast(`Applied "${presetId.replace('_', ' ').toUpperCase()}" theme preset`, 'success');
+    }
+  } catch (err) {
+    showToast('Theme change error: ' + err.message, 'danger');
+  }
+}
+
+async function saveCustomTheme() {
+  const theme = {
+    dash_bg: getVal('themeDashBg'),
+    dash_card: getVal('themeDashCard'),
+    dash_text: getVal('themeDashText'),
+    dash_accent: getVal('themeDashAccent'),
+    preset_id: 'custom'
+  };
+
+  const syncWithLed = document.getElementById('syncThemeWithLedScreen')?.checked;
+
+  try {
+    const res = await fetch('/api/theme', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(theme)
+    });
+    if (res.ok) {
+      document.body.style.setProperty('--bg-primary', theme.dash_bg);
+      document.body.style.setProperty('--bg-card', theme.dash_card);
+      document.body.style.setProperty('--text-primary', theme.dash_text);
+      document.body.style.setProperty('--color-accent', theme.dash_accent);
+
+      if (syncWithLed) {
+        setVal('cfgBgColor', theme.dash_bg);
+        setVal('cfgTextColor', theme.dash_text);
+        setVal('cfgAccentColor', theme.dash_accent);
+        updateLiveDisplayPreview();
+        await saveDisplayDraft();
+      }
+
+      showToast('Custom theme saved and synchronized with LED screen', 'success');
+    }
+  } catch (err) {
+    showToast('Error saving theme: ' + err.message, 'danger');
+  }
+}
+
+/* ==========================================================================
+   10. DEVICE SETTINGS & SIMULATOR
+   ========================================================================== */
+function initDeviceSettings() {
+  // Quick switch on Overview
+  const switchQuick = document.getElementById('switchDemoModeQuick');
+  const switchMain = document.getElementById('switchDemoModeMain');
+
+  if (switchQuick) {
+    switchQuick.addEventListener('change', (e) => toggleDemoMode(e.target.checked));
+  }
+  if (switchMain) {
+    switchMain.addEventListener('change', (e) => toggleDemoMode(e.target.checked));
+  }
+
+  // Generate Simulated Tick buttons
+  document.getElementById('btnSimulateTickQuick')?.addEventListener('click', triggerSimulatedTick);
+  document.getElementById('btnGenerateSimTick')?.addEventListener('click', triggerSimulatedTick);
+
+  // Force Weather Refresh
+  document.getElementById('btnForceWeatherRefresh')?.addEventListener('click', async () => {
+    try {
+      const res = await fetch('/api/weather?refresh=true');
+      if (res.ok) {
+        showToast('Open-Meteo weather cache bypassed and refreshed', 'success');
+        fetchWeather();
+      }
+    } catch (err) {
+      showToast('Weather fetch error: ' + err.message, 'danger');
+    }
+  });
+
+  // Ping Hardware button
+  document.getElementById('btnPingHardware')?.addEventListener('click', async () => {
+    showToast('Pinging physical node interfaces...', 'info');
+    await fetchStatus();
+    showToast('Node connectivity check complete', 'success');
+  });
+}
+
+async function toggleDemoMode(enabled) {
+  try {
+    const res = await fetch('/api/sensor-data/demo-mode', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled: enabled })
+    });
+    const result = await res.json();
+    if (res.ok) {
+      showToast(result.message, 'success');
+      const sw1 = document.getElementById('switchDemoModeQuick');
+      const sw2 = document.getElementById('switchDemoModeMain');
+      if (sw1) sw1.checked = enabled;
+      if (sw2) sw2.checked = enabled;
+      fetchAllData();
+    }
+  } catch (err) {
+    showToast('Failed to toggle demo mode: ' + err.message, 'danger');
+  }
+}
+
+async function triggerSimulatedTick() {
+  try {
+    const res = await fetch('/api/sensor-data/simulate-tick', { method: 'POST' });
+    const data = await res.json();
+    if (res.ok) {
+      const notice = document.getElementById('simLastTickNotice');
+      if (notice) notice.textContent = `Generated reading at ${new Date().toLocaleTimeString()}`;
+      showToast('Simulated sensor tick generated successfully', 'success');
+      fetchSensorData();
+      loadTrendChart();
+    } else {
+      showToast(data.error || 'Could not generate tick', 'warning');
+    }
+  } catch (err) {
+    showToast('Tick error: ' + err.message, 'danger');
+  }
+}
+
+/* ==========================================================================
+   11. HELPER UTILITIES
+   ========================================================================== */
+function getVal(id) {
+  const el = document.getElementById(id);
+  return el ? el.value : '';
+}
+
+function setVal(id, val) {
+  const el = document.getElementById(id);
+  if (el && val !== undefined && val !== null) el.value = val;
+}
+
+function getCheck(id) {
+  const el = document.getElementById(id);
+  return el ? el.checked : false;
+}
+
+function setCheck(id, val) {
+  const el = document.getElementById(id);
+  if (el) el.checked = Boolean(val);
+}
+
+function setDisplay(id, visible) {
+  const el = document.getElementById(id);
+  if (el) el.style.display = visible ? '' : 'none';
+}
+
+function escapeHtml(text) {
+  if (!text) return '';
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function copySnippet(elementId) {
+  const pre = document.getElementById(elementId);
+  if (!pre) return;
+  navigator.clipboard.writeText(pre.innerText).then(() => {
+    showToast('Code snippet copied to clipboard!', 'success');
+  }).catch(() => {
+    showToast('Could not copy to clipboard', 'danger');
+  });
+}
+
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  
+  let iconClass = 'fa-circle-info';
+  if (type === 'success') iconClass = 'fa-circle-check text-green';
+  if (type === 'danger') iconClass = 'fa-triangle-exclamation text-rose';
+  if (type === 'warning') iconClass = 'fa-circle-exclamation text-amber';
+
+  toast.innerHTML = `<i class="fa-solid ${iconClass}"></i> <span>${message}</span>`;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transition = 'opacity 0.3s ease';
+    setTimeout(() => toast.remove(), 300);
+  }, 4000);
+}
+
