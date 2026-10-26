@@ -57,18 +57,9 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 if IS_PRODUCTION:
     app.config["SESSION_COOKIE_SECURE"] = True
 
-# Administrative credentials strictly loaded from environment variables
-ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD")
-if not ADMIN_PASSWORD:
-    if IS_PRODUCTION:
-        logger.warning(
-            "SECURITY ALERT: 'ADMIN_PASSWORD' environment variable is not set in production. "
-            "Dashboard authentication will be denied until configured in Vercel project settings."
-        )
-    else:
-        # Development fallback only when running locally without a .env file
-        ADMIN_PASSWORD = "admin"
+# Administrative credentials loaded from environment variables with defaults
+ADMIN_USERNAME = os.getenv("ADMIN_USERNAME") or "RCE ADMIN"
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD") or "rce@123"
 
 # ESP32 sensor ingestion API key
 SENSOR_API_KEY = os.getenv("SENSOR_API_KEY")
@@ -144,9 +135,9 @@ def login():
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
-        if ADMIN_PASSWORD and username == ADMIN_USERNAME and password == ADMIN_PASSWORD:
+        if ADMIN_PASSWORD and username.lower() == ADMIN_USERNAME.lower() and password == ADMIN_PASSWORD:
             session["logged_in"] = True
-            session["username"] = username
+            session["username"] = ADMIN_USERNAME
             session["login_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             flash("Welcome to RCE Smart Display Admin Portal", "success")
             next_url = request.args.get("next") or url_for("dashboard")
