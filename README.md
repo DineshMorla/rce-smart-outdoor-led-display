@@ -129,8 +129,8 @@ Copy `.env.example` to `.env` if not already present:
 Copy-Item .env.example .env
 ```
 Default configuration values in `.env`:
-* **Admin Login:** Username: `admin`, Password: `admin123`
-* **Sensor Key:** `rce_esp32_secret_token_2026`
+* **Admin Login:** Set your desired credentials in `.env` (`ADMIN_USERNAME` and `ADMIN_PASSWORD`)
+* **Sensor Key:** Set your secret key in `.env` (`SENSOR_API_KEY`)
 * **Coordinates:** Latitude: `16.7460`, Longitude: `81.1448` (Vatluru, Eluru, AP)
 * **Timezone:** `Asia/Kolkata`
 * **Demo Mode:** `true` (enables simulated data out of the box for immediate demonstration)
@@ -156,9 +156,9 @@ Navigate to:
 ```
 http://127.0.0.1:5000
 ```
-Sign in using the default prototype credentials:
-* **Username:** `admin`
-* **Password:** `admin123`
+Sign in using the credentials configured in your `.env` file:
+* **Username:** Configured in `ADMIN_USERNAME` (default `admin`)
+* **Password:** Configured in `ADMIN_PASSWORD`
 
 ---
 
@@ -231,7 +231,7 @@ The **LED Screen Management** module allows administrators to design, customize,
 ```powershell
 curl.exe -X POST http://127.0.0.1:5000/api/sensor-data `
   -H "Content-Type: application/json" `
-  -H "X-API-KEY: rce_esp32_secret_token_2026" `
+  -H "X-API-KEY: YOUR_ESP32_SECRET_TOKEN" `
   -d '{\"temperature\": 31.8, \"humidity\": 62.4, \"device_id\": \"ESP32-RCE-01\"}'
 ```
 Response:

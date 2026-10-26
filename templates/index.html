@@ -1280,7 +1280,7 @@
                 </div>
                 <div class="setting-item">
                   <span class="setting-key">Authentication Header:</span>
-                  <span class="setting-val font-mono">X-API-KEY: rce_esp32_secret_token_2026</span>
+                  <span class="setting-val font-mono">X-API-KEY: &lt;SENSOR_API_KEY from .env&gt;</span>
                 </div>
                 <div class="setting-item">
                   <span class="setting-key">Expected Sensor Types:</span>
@@ -1301,7 +1301,7 @@
                 </div>
                 <pre id="curlTestSnippet">curl -X POST http://127.0.0.1:5000/api/sensor-data `
   -H "Content-Type: application/json" `
-  -H "X-API-KEY: rce_esp32_secret_token_2026" `
+  -H "X-API-KEY: YOUR_ESP32_SECRET_TOKEN" `
   -d '{"temperature": 29.8, "humidity": 64.5, "device_id": "ESP32-RCE-01"}'</pre>
               </div>
             </div>
@@ -1337,7 +1337,7 @@
 const char* ssid = "RCE_WIFI_SSID";
 const char* password = "RCE_WIFI_PASSWORD";
 const char* serverUrl = "http://192.168.1.100:5000/api/sensor-data";
-const char* apiKey = "rce_esp32_secret_token_2026";
+const char* apiKey = "YOUR_ESP32_SECRET_TOKEN";
 const char* deviceId = "ESP32-RCE-01";
 
 #define DHTPIN 4

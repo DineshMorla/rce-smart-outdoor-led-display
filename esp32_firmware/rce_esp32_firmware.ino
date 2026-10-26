@@ -44,7 +44,7 @@ const char* WIFI_PASSWORD = "RCE_WIFI_PASSWORD";   // Enter your Wi-Fi Password
 const char* SERVER_URL    = "http://192.168.1.100:5000/api/sensor-data";
 
 // Security API Key (MUST match SENSOR_API_KEY in backend .env file)
-const char* API_KEY       = "rce_esp32_secret_token_2026";
+const char* API_KEY       = "YOUR_ESP32_SECRET_TOKEN";
 
 // Unique Hardware Identifier
 const char* DEVICE_ID     = "ESP32-RCE-01";
