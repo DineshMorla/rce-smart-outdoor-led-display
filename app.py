@@ -132,6 +132,13 @@ def display_screen():
     return render_template("screen.html")
 
 
+@app.route("/api/index", methods=["GET", "POST"])
+@app.route("/api/index.py", methods=["GET", "POST"])
+def vercel_entrypoint_fallback():
+    """Fallback handler when a serverless proxy delivers the raw entrypoint path."""
+    return redirect(url_for("dashboard"))
+
+
 @app.route("/login", methods=["GET", "POST"])
 def login():
     """Handles admin login for local student prototype."""
