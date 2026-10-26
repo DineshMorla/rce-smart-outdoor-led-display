@@ -13,6 +13,7 @@ from flask import (
     Flask, render_template, request, jsonify, session,
     redirect, url_for, flash, send_file, Response
 )
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 # Load environment variables
 load_dotenv()
@@ -32,6 +33,7 @@ app = Flask(
     static_folder=os.path.join(BASE_DIR, "static"),
     static_url_path="/static"
 )
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 
 # Deployment environment detection
 IS_PRODUCTION = os.getenv("FLASK_ENV") == "production" or bool(os.getenv("VERCEL"))
@@ -130,15 +132,6 @@ def display_screen():
     orange announcement bar, and real-time IST clock.
     """
     return render_template("screen.html")
-
-
-@app.route("/api/index", methods=["GET", "POST"])
-@app.route("/api/index.py", methods=["GET", "POST"])
-def vercel_entrypoint_fallback():
-    """Fallback handler when a serverless proxy delivers the raw entrypoint path."""
-    if session.get("logged_in"):
-        return redirect(url_for("dashboard"))
-    return redirect(url_for("login"))
 
 
 @app.route("/login", methods=["GET", "POST"])
