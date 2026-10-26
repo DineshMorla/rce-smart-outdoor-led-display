@@ -136,7 +136,9 @@ def display_screen():
 @app.route("/api/index.py", methods=["GET", "POST"])
 def vercel_entrypoint_fallback():
     """Fallback handler when a serverless proxy delivers the raw entrypoint path."""
-    return redirect(url_for("dashboard"))
+    if session.get("logged_in"):
+        return redirect(url_for("dashboard"))
+    return redirect(url_for("login"))
 
 
 @app.route("/login", methods=["GET", "POST"])
