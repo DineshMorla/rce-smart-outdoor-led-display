@@ -249,6 +249,48 @@ class TestServices(unittest.TestCase):
         self.assertEqual(cfg["main_title"], "KREYA 2K26 NATIONAL FEST")
         self.assertEqual(cfg["announcement_text"], "Annual National Technical Symposium on March 25")
 
+    def test_theme_service_presets_and_custom(self):
+        # Verify exactly 5 presets exist
+        self.assertEqual(len(THEME_PRESETS), 5)
+        self.assertIn("rce_navy", THEME_PRESETS)
+        self.assertIn("light_pro", THEME_PRESETS)
+        self.assertIn("high_contrast", THEME_PRESETS)
+        self.assertIn("terracotta_campus", THEME_PRESETS)
+        self.assertIn("cyber_matrix", THEME_PRESETS)
+
+        # Apply a preset via reset_theme
+        preset_res = self.theme_service.reset_theme("terracotta_campus")
+        self.assertEqual(preset_res["theme"]["preset_id"], "terracotta_campus")
+        self.assertEqual(preset_res["theme"]["dash_accent"], "#DF5E06")
+
+        # Save and retrieve custom palette
+        custom_res = self.theme_service.save_theme({
+            "dash_bg": "#121820",
+            "dash_card": "#1E2632",
+            "dash_text": "#F0F4F8",
+            "dash_accent": "#00E5FF",
+            "preset_id": "custom"
+        })
+        self.assertEqual(custom_res["theme"]["preset_id"], "custom")
+        current = self.theme_service.get_theme()
+        self.assertEqual(current["theme"]["preset_id"], "custom")
+        self.assertEqual(current["theme"]["dash_accent"], "#00E5FF")
+
+    def test_display_service_college_branding_keys(self):
+        # Save custom college branding colors
+        draft = self.display_service.save_draft({
+            "college_title_color": "#DF5E06",
+            "college_sub_bg": "#155BB5",
+            "college_sub_color": "#FFFFFF",
+            "college_auto_color": "#C62828",
+            "college_box_border": "#D0D7DE",
+            "college_box_bg": "#FAFAFA"
+        })
+        cfg = self.display_service.get_config()["config"]
+        self.assertEqual(cfg["college_title_color"], "#DF5E06")
+        self.assertEqual(cfg["college_sub_bg"], "#155BB5")
+        self.assertEqual(cfg["college_box_bg"], "#FAFAFA")
+
     def test_csv_export_format(self):
         sample = [{
             "id": 1, "timestamp": "2026-10-16 12:00:00", "temperature": 32.1,

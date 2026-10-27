@@ -413,6 +413,41 @@ async function fetchWeather() {
     if (elRainVol) elRainVol.textContent = rainVol;
   }
 
+  // Section 2 Dedicated KPI Metric Cards
+  const elBaroDetail = document.getElementById('valBarometerDetail');
+  if (elBaroDetail) elBaroDetail.textContent = Math.round(data.surface_pressure || 1007);
+
+  const elCloudDetail = document.getElementById('valCloudCoverDetail');
+  const elCloudStatus = document.getElementById('valCloudCoverStatus');
+  const cCover = data.cloud_cover !== undefined ? data.cloud_cover : 99;
+  if (elCloudDetail) elCloudDetail.textContent = cCover;
+  if (elCloudStatus) {
+    elCloudStatus.innerHTML = `<i class="fa-solid fa-cloud"></i> ${cCover > 80 ? 'Overcast Sky' : (cCover > 40 ? 'Partly Cloudy' : 'Clear Sky')}`;
+  }
+
+  const elPrecipDetail = document.getElementById('valPrecipRateDetail');
+  const elPrecipIntensity = document.getElementById('valPrecipIntensity');
+  const precipVal = Number(data.precipitation || data.rain || 0.0);
+  if (elPrecipDetail) elPrecipDetail.textContent = precipVal.toFixed(1);
+  if (elPrecipIntensity) {
+    elPrecipIntensity.innerHTML = precipVal > 2.5
+      ? '<i class="fa-solid fa-cloud-showers-heavy text-danger"></i> Moderate / Heavy Rain'
+      : (precipVal > 0.1
+        ? '<i class="fa-solid fa-cloud-rain text-warning"></i> Light Drizzle'
+        : '<i class="fa-solid fa-droplet text-success"></i> Normal / Dry Conditions');
+  }
+
+  const elAiTemp = document.getElementById('valAiForecastTemp');
+  const elAiRainRisk = document.getElementById('valAiForecastRainRisk');
+  if (data.forecast_3h) {
+    if (elAiTemp) elAiTemp.textContent = Number(data.forecast_3h.temperature || 24.6).toFixed(1);
+    if (elAiRainRisk) {
+      const rRisk = data.forecast_3h.rain_badge || 'MODERATE';
+      const rProb = data.forecast_3h.rain_probability || 72;
+      elAiRainRisk.innerHTML = `<i class="fa-solid fa-cloud-showers-water"></i> Rain Risk: <strong>${rRisk}</strong>`;
+    }
+  }
+
   // Update Comparison Table & Variance
   updateWeatherComparison(data);
 
@@ -460,14 +495,29 @@ function renderHourlyForecast(hourly) {
     return;
   }
 
-  container.innerHTML = hourly.map(item => `
-    <div class="hourly-card">
-      <span class="hourly-time">${item.display_time}</span>
-      <i class="fa-solid fa-${item.icon} hourly-icon" style="color: #38BDF8;"></i>
-      <span class="hourly-temp">${item.temperature !== null ? item.temperature.toFixed(1) + '°C' : '--'}</span>
-      <span class="hourly-rain-prob"><i class="fa-solid fa-droplet"></i> ${item.rain_probability}% Rain</span>
-    </div>
-  `).join('');
+  container.innerHTML = hourly.map(item => {
+    const prob = Number(item.rain_probability || 0);
+    let rainColor = '#10B981'; // Green for low probability
+    if (prob >= 60) {
+      rainColor = '#0EA5E9'; // Cyan/blue for high
+    } else if (prob >= 30) {
+      rainColor = '#F59E0B'; // Amber for moderate
+    }
+
+    const tempStr = (item.temperature !== null && !isNaN(item.temperature)) ? Number(item.temperature).toFixed(1) + '°C' : '--';
+
+    return `
+      <div class="hourly-card">
+        <span class="hourly-time">${escapeHtml(item.display_time || '')}</span>
+        <i class="fa-solid fa-${item.icon || 'cloud'} hourly-icon" style="color: ${rainColor};"></i>
+        <span class="hourly-temp">${tempStr}</span>
+        <span class="hourly-rain-prob" style="color: ${rainColor};"><i class="fa-solid fa-droplet"></i> ${prob}% Rain</span>
+        <div class="rain-progress-bar" title="${prob}% Precipitation Probability">
+          <div class="rain-progress-fill" style="width: ${Math.min(100, Math.max(0, prob))}%; background: ${rainColor};"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
 }
 
 /* ==========================================================================
@@ -582,7 +632,9 @@ function initDisplayManagement() {
   const inputs = [
     'cfgCollegeName', 'cfgHeading', 'cfgMainTitle', 'cfgSecondaryMessage',
     'cfgAnnouncementText', 'cfgBgColor', 'cfgTextColor', 'cfgAccentColor',
-    'cfgScrollSpeed', 'cfgFontSize', 'cfgTextAlignment'
+    'cfgScrollSpeed', 'cfgFontSize', 'cfgTextAlignment',
+    'cfgCollegeTitleColor', 'cfgCollegeSubBg', 'cfgCollegeSubColor',
+    'cfgCollegeAutoColor', 'cfgCollegeBoxBorder', 'cfgCollegeBoxBg'
   ];
 
   inputs.forEach(id => {
@@ -624,6 +676,11 @@ function initDisplayManagement() {
   document.getElementById('btnPreviewDisplay')?.addEventListener('click', () => {
     updateLiveDisplayPreview();
     showToast('Live LED preview refreshed with unsaved changes', 'info');
+  });
+
+  document.getElementById('btnSaveCollegeBranding')?.addEventListener('click', async () => {
+    await saveDisplayDraft();
+    showToast('College title and branding colors saved successfully!', 'success');
   });
 
   document.getElementById('btnSaveDisplayDraft')?.addEventListener('click', saveDisplayDraft);
@@ -693,6 +750,14 @@ function populateDisplayForm(cfg) {
   setVal('cfgFontSize', cfg.font_size || 'medium');
   setVal('cfgTextAlignment', cfg.text_alignment || 'center');
 
+  // Dedicated College Branding Controls
+  setVal('cfgCollegeTitleColor', cfg.college_title_color || '#DF5E06');
+  setVal('cfgCollegeSubBg', cfg.college_sub_bg || '#155BB5');
+  setVal('cfgCollegeSubColor', cfg.college_sub_color || '#FFFFFF');
+  setVal('cfgCollegeAutoColor', cfg.college_auto_color || '#C62828');
+  setVal('cfgCollegeBoxBorder', cfg.college_box_border || '#D0D7DE');
+  setVal('cfgCollegeBoxBg', cfg.college_box_bg || '#FFFFFF');
+
   // Update Hex Spans
   const hexBg = document.getElementById('hexBgColor');
   const hexText = document.getElementById('hexTextColor');
@@ -702,6 +767,19 @@ function populateDisplayForm(cfg) {
   if (hexText) hexText.textContent = (cfg.text_color || '#00FF66').toUpperCase();
   if (hexAccent) hexAccent.textContent = (cfg.accent_color || '#F59E0B').toUpperCase();
   if (valSpeed) valSpeed.textContent = cfg.scroll_speed || 5;
+
+  const hexColTitle = document.getElementById('hexCollegeTitleColor');
+  const hexColSubBg = document.getElementById('hexCollegeSubBg');
+  const hexColSubColor = document.getElementById('hexCollegeSubColor');
+  const hexColAuto = document.getElementById('hexCollegeAutoColor');
+  const hexColBorder = document.getElementById('hexCollegeBoxBorder');
+  const hexColBoxBg = document.getElementById('hexCollegeBoxBg');
+  if (hexColTitle) hexColTitle.textContent = (cfg.college_title_color || '#DF5E06').toUpperCase();
+  if (hexColSubBg) hexColSubBg.textContent = (cfg.college_sub_bg || '#155BB5').toUpperCase();
+  if (hexColSubColor) hexColSubColor.textContent = (cfg.college_sub_color || '#FFFFFF').toUpperCase();
+  if (hexColAuto) hexColAuto.textContent = (cfg.college_auto_color || '#C62828').toUpperCase();
+  if (hexColBorder) hexColBorder.textContent = (cfg.college_box_border || '#D0D7DE').toUpperCase();
+  if (hexColBoxBg) hexColBoxBg.textContent = (cfg.college_box_bg || '#FFFFFF').toUpperCase();
 }
 
 function updateLiveDisplayPreview() {
@@ -725,6 +803,13 @@ function updateLiveDisplayPreview() {
   const fontSize = getVal('cfgFontSize') || 'medium';
   const align = getVal('cfgTextAlignment') || 'center';
 
+  const colTitleColor = getVal('cfgCollegeTitleColor') || '#DF5E06';
+  const colSubBg = getVal('cfgCollegeSubBg') || '#155BB5';
+  const colSubColor = getVal('cfgCollegeSubColor') || '#FFFFFF';
+  const colAutoColor = getVal('cfgCollegeAutoColor') || '#C62828';
+  const colBoxBorder = getVal('cfgCollegeBoxBorder') || '#D0D7DE';
+  const colBoxBg = getVal('cfgCollegeBoxBg') || '#FFFFFF';
+
   // Update Hex Text Spans in Section 3
   const hexBg = document.getElementById('hexBgColor');
   const hexText = document.getElementById('hexTextColor');
@@ -734,6 +819,19 @@ function updateLiveDisplayPreview() {
   if (hexText) hexText.textContent = textColor.toUpperCase();
   if (hexAccent) hexAccent.textContent = accentColor.toUpperCase();
   if (valSpeed) valSpeed.textContent = speed;
+
+  const hexColTitle = document.getElementById('hexCollegeTitleColor');
+  const hexColSubBg = document.getElementById('hexCollegeSubBg');
+  const hexColSubColor = document.getElementById('hexCollegeSubColor');
+  const hexColAuto = document.getElementById('hexCollegeAutoColor');
+  const hexColBorder = document.getElementById('hexCollegeBoxBorder');
+  const hexColBoxBg = document.getElementById('hexCollegeBoxBg');
+  if (hexColTitle) hexColTitle.textContent = colTitleColor.toUpperCase();
+  if (hexColSubBg) hexColSubBg.textContent = colSubBg.toUpperCase();
+  if (hexColSubColor) hexColSubColor.textContent = colSubColor.toUpperCase();
+  if (hexColAuto) hexColAuto.textContent = colAutoColor.toUpperCase();
+  if (hexColBorder) hexColBorder.textContent = colBoxBorder.toUpperCase();
+  if (hexColBoxBg) hexColBoxBg.textContent = colBoxBg.toUpperCase();
 
   // Apply colors and styling to BOTH screens: #ledMatrixScreen and #miniLedScreen
   const screens = [
@@ -752,6 +850,31 @@ function updateLiveDisplayPreview() {
     s.style.backgroundColor = bgColor;
     s.style.color = textColor;
   });
+
+  // Apply branding box styles
+  const brandingBoxes = document.querySelectorAll('.replica-branding-box, .replica-header-left');
+  brandingBoxes.forEach(box => {
+    box.style.setProperty('--college-title-color', colTitleColor);
+    box.style.setProperty('--college-sub-bg', colSubBg);
+    box.style.setProperty('--college-sub-color', colSubColor);
+    box.style.setProperty('--college-auto-color', colAutoColor);
+    box.style.setProperty('--college-box-border', colBoxBorder);
+    box.style.setProperty('--college-box-bg', colBoxBg);
+    box.style.borderColor = colBoxBorder;
+    box.style.backgroundColor = colBoxBg;
+  });
+
+  const titles = document.querySelectorAll('.replica-college-title');
+  titles.forEach(t => t.style.color = colTitleColor);
+
+  const pills = document.querySelectorAll('.replica-college-pill');
+  pills.forEach(p => {
+    p.style.backgroundColor = colSubBg;
+    p.style.color = colSubColor;
+  });
+
+  const autos = document.querySelectorAll('.replica-autonomous');
+  autos.forEach(a => a.style.color = colAutoColor);
 
   // College Name & Subtitle on both previews
   const parts = collegeName.split(' ');
@@ -830,7 +953,13 @@ function collectDisplayFormData() {
     accent_color: getVal('cfgAccentColor'),
     scroll_speed: parseInt(getVal('cfgScrollSpeed'), 10),
     font_size: getVal('cfgFontSize'),
-    text_alignment: getVal('cfgTextAlignment')
+    text_alignment: getVal('cfgTextAlignment'),
+    college_title_color: getVal('cfgCollegeTitleColor') || '#DF5E06',
+    college_sub_bg: getVal('cfgCollegeSubBg') || '#155BB5',
+    college_sub_color: getVal('cfgCollegeSubColor') || '#FFFFFF',
+    college_auto_color: getVal('cfgCollegeAutoColor') || '#C62828',
+    college_box_border: getVal('cfgCollegeBoxBorder') || '#D0D7DE',
+    college_box_bg: getVal('cfgCollegeBoxBg') || '#FFFFFF'
   };
 }
 
@@ -1110,12 +1239,31 @@ async function deleteAnnouncement(id) {
   }
 }
 
+// Expose announcement handlers to window for inline onclick buttons
+window.toggleAnnouncementStatus = toggleAnnouncementStatus;
+window.editAnnouncement = editAnnouncement;
+window.deleteAnnouncement = deleteAnnouncement;
+window.openAnnouncementModal = openAnnouncementModal;
+window.closeAnnouncementModal = closeAnnouncementModal;
+
 /* ==========================================================================
    7. SENSOR HISTORY AUDIT TABLE
    ========================================================================== */
 function initSensorHistory() {
   document.getElementById('btnRefreshHistory')?.addEventListener('click', loadHistoryTable);
   document.getElementById('btnApplyHistoryFilter')?.addEventListener('click', loadHistoryTable);
+  document.getElementById('btnResetHistoryFilter')?.addEventListener('click', () => {
+    setVal('histStartDate', '');
+    setVal('histEndDate', '');
+    setVal('histSourceFilter', 'all');
+    setVal('histLimit', '50');
+    loadHistoryTable();
+    showToast('Sensor history filters reset', 'info');
+  });
+
+  ['histStartDate', 'histEndDate', 'histSourceFilter', 'histLimit'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', loadHistoryTable);
+  });
 }
 
 async function loadHistoryTable() {
@@ -1147,22 +1295,28 @@ async function loadHistoryTable() {
 
     tbody.innerHTML = records.map(r => {
       const isSim = (r.source === 'demo_simulator');
+      const tempDisplay = (r.temperature !== null && r.temperature !== undefined && !isNaN(r.temperature)) ? Number(r.temperature).toFixed(1) + ' °C' : '--';
+      const humDisplay = (r.humidity !== null && r.humidity !== undefined && !isNaN(r.humidity)) ? Number(r.humidity).toFixed(1) + ' %' : '--';
+      const rainDisplay = (r.rain_probability !== null && r.rain_probability !== undefined && !isNaN(r.rain_probability)) ? r.rain_probability + '%' : '-';
+      const refTemp = (r.open_meteo_temp !== null && r.open_meteo_temp !== undefined && !isNaN(r.open_meteo_temp)) ? Number(r.open_meteo_temp).toFixed(1) + '°C' : '-';
+      const refHum = (r.open_meteo_humidity !== null && r.open_meteo_humidity !== undefined && !isNaN(r.open_meteo_humidity)) ? Number(r.open_meteo_humidity).toFixed(1) + '%' : '-';
+
       return `
         <tr>
           <td class="font-mono text-center">${r.id}</td>
-          <td class="font-mono">${r.timestamp}</td>
-          <td class="font-mono font-bold" style="color: #F59E0B;">${r.temperature.toFixed(1)} °C</td>
-          <td class="font-mono" style="color: #38BDF8;">${r.humidity.toFixed(1)} %</td>
-          <td class="font-mono">${r.device_id}</td>
+          <td class="font-mono">${escapeHtml(r.timestamp || '')}</td>
+          <td class="font-mono font-bold" style="color: #F59E0B;">${tempDisplay}</td>
+          <td class="font-mono" style="color: #38BDF8;">${humDisplay}</td>
+          <td class="font-mono">${escapeHtml(r.device_id || 'ESP32')}</td>
           <td>
             <span class="source-tag ${isSim ? 'simulated' : ''}">
               ${isSim ? 'SIMULATOR' : 'PHYSICAL'}
             </span>
           </td>
-          <td class="font-mono">${r.rain_probability !== null ? r.rain_probability + '%' : '-'}</td>
+          <td class="font-mono">${rainDisplay}</td>
           <td class="font-mono">${r.weather_code !== null ? r.weather_code : '-'}</td>
-          <td class="font-mono text-muted">${r.open_meteo_temp !== null ? r.open_meteo_temp + '°C' : '-'}</td>
-          <td class="font-mono text-muted">${r.open_meteo_humidity !== null ? r.open_meteo_humidity + '%' : '-'}</td>
+          <td class="font-mono text-muted">${refTemp}</td>
+          <td class="font-mono text-muted">${refHum}</td>
         </tr>
       `;
     }).join('');
@@ -1175,10 +1329,23 @@ async function loadHistoryTable() {
    8. REPORTS & EXCEL EXPORTS
    ========================================================================== */
 function initReports() {
-  document.getElementById('btnUpdateExportLinks')?.addEventListener('click', updateExportUrls);
+  document.getElementById('btnUpdateExportLinks')?.addEventListener('click', () => updateExportUrls(true));
+
+  ['exportStartDate', 'exportEndDate', 'exportSource'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('change', () => updateExportUrls(false));
+      el.addEventListener('input', () => updateExportUrls(false));
+    }
+  });
+
+  document.getElementById('btnDownloadExcel')?.addEventListener('click', () => updateExportUrls(false));
+  document.getElementById('btnDownloadCsv')?.addEventListener('click', () => updateExportUrls(false));
+
+  updateExportUrls(false);
 }
 
-function updateExportUrls() {
+function updateExportUrls(notify = false) {
   const start = getVal('exportStartDate');
   const end = getVal('exportEndDate');
   const source = getVal('exportSource');
@@ -1195,7 +1362,9 @@ function updateExportUrls() {
   if (excelBtn) excelBtn.href = `/api/export/excel${query}`;
   if (csvBtn) csvBtn.href = `/api/export/csv${query}`;
 
-  showToast('Export download URLs synchronized with filter dates', 'info');
+  if (notify) {
+    showToast('Export download URLs synchronized with filter dates', 'info');
+  }
 }
 
 /* ==========================================================================
@@ -1226,7 +1395,7 @@ function initAppearance() {
     });
   });
 
-  // Preset buttons
+  // Preset buttons (now supporting 5 preset themes)
   document.querySelectorAll('.btn-apply-preset').forEach(btn => {
     btn.addEventListener('click', () => {
       const preset = btn.getAttribute('data-preset');
@@ -1269,8 +1438,31 @@ async function loadTheme() {
       if (hex) hex.textContent = theme.dash_accent.toUpperCase();
     }
 
-    if (theme.preset_id) {
+    if (theme.preset_id === 'custom') {
+      document.body.setAttribute('data-theme', 'custom');
+      document.documentElement.setAttribute('data-theme', 'custom');
+      [document.documentElement, document.body].forEach(el => {
+        if (theme.dash_bg) el.style.setProperty('--bg-primary', theme.dash_bg);
+        if (theme.dash_card) el.style.setProperty('--bg-card', theme.dash_card);
+        if (theme.dash_text) el.style.setProperty('--text-primary', theme.dash_text);
+        if (theme.dash_accent) el.style.setProperty('--color-accent', theme.dash_accent);
+        if (theme.dash_bg) el.style.setProperty('--bg-sidebar', theme.dash_bg);
+        if (theme.dash_card) el.style.setProperty('--bg-header', theme.dash_card);
+        if (theme.dash_bg) el.style.setProperty('--bg-input', theme.dash_bg);
+      });
+      document.querySelectorAll('.theme-preset-card').forEach(card => card.classList.remove('active'));
+    } else if (theme.preset_id) {
       document.body.setAttribute('data-theme', theme.preset_id);
+      document.documentElement.setAttribute('data-theme', theme.preset_id);
+      [document.documentElement, document.body].forEach(el => {
+        el.style.removeProperty('--bg-primary');
+        el.style.removeProperty('--bg-card');
+        el.style.removeProperty('--text-primary');
+        el.style.removeProperty('--color-accent');
+        el.style.removeProperty('--bg-sidebar');
+        el.style.removeProperty('--bg-header');
+        el.style.removeProperty('--bg-input');
+      });
       document.querySelectorAll('.theme-preset-card').forEach(card => {
         card.classList.toggle('active', card.getAttribute('data-preset') === theme.preset_id);
       });
@@ -1292,6 +1484,17 @@ async function applyThemePreset(presetId) {
       const theme = data.theme_info?.theme || {};
 
       document.body.setAttribute('data-theme', presetId);
+      document.documentElement.setAttribute('data-theme', presetId);
+      [document.documentElement, document.body].forEach(el => {
+        el.style.removeProperty('--bg-primary');
+        el.style.removeProperty('--bg-card');
+        el.style.removeProperty('--text-primary');
+        el.style.removeProperty('--color-accent');
+        el.style.removeProperty('--bg-sidebar');
+        el.style.removeProperty('--bg-header');
+        el.style.removeProperty('--bg-input');
+      });
+
       document.querySelectorAll('.theme-preset-card').forEach(card => {
         card.classList.toggle('active', card.getAttribute('data-preset') === presetId);
       });
@@ -1339,10 +1542,18 @@ async function saveCustomTheme() {
       body: JSON.stringify(theme)
     });
     if (res.ok) {
-      document.body.style.setProperty('--bg-primary', theme.dash_bg);
-      document.body.style.setProperty('--bg-card', theme.dash_card);
-      document.body.style.setProperty('--text-primary', theme.dash_text);
-      document.body.style.setProperty('--color-accent', theme.dash_accent);
+      document.body.setAttribute('data-theme', 'custom');
+      document.documentElement.setAttribute('data-theme', 'custom');
+      [document.documentElement, document.body].forEach(el => {
+        el.style.setProperty('--bg-primary', theme.dash_bg);
+        el.style.setProperty('--bg-card', theme.dash_card);
+        el.style.setProperty('--text-primary', theme.dash_text);
+        el.style.setProperty('--color-accent', theme.dash_accent);
+        el.style.setProperty('--bg-sidebar', theme.dash_bg);
+        el.style.setProperty('--bg-header', theme.dash_card);
+        el.style.setProperty('--bg-input', theme.dash_bg);
+      });
+      document.querySelectorAll('.theme-preset-card').forEach(card => card.classList.remove('active'));
 
       if (syncWithLed) {
         setVal('cfgBgColor', theme.dash_bg);

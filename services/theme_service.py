@@ -72,6 +72,36 @@ THEME_PRESETS = {
         "announcement_color": "#FFFF00",
         "font_size": "large",
         "alignment": "center"
+    },
+    "terracotta_campus": {
+        "name": "RCE Terracotta Heritage",
+        "preset_id": "terracotta_campus",
+        "dash_bg": "#F5F6F8",
+        "dash_card": "#FFFFFF",
+        "dash_sidebar": "#1E242B",
+        "dash_text": "#1E242B",
+        "dash_accent": "#DF5E06",
+        "led_bg": "#F5F6F8",
+        "led_text": "#1E242B",
+        "led_accent": "#DF5E06",
+        "announcement_color": "#DF5E06",
+        "font_size": "medium",
+        "alignment": "center"
+    },
+    "cyber_matrix": {
+        "name": "Cyber Emerald Matrix",
+        "preset_id": "cyber_matrix",
+        "dash_bg": "#040D1A",
+        "dash_card": "#0B1E36",
+        "dash_sidebar": "#020710",
+        "dash_text": "#E0F2FE",
+        "dash_accent": "#00E5FF",
+        "led_bg": "#020914",
+        "led_text": "#00FF88",
+        "led_accent": "#00E5FF",
+        "announcement_color": "#38BDF8",
+        "font_size": "medium",
+        "alignment": "center"
     }
 }
 

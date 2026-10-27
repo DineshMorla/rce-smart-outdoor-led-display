@@ -94,6 +94,48 @@ body[data-theme="high_contrast"] {
   --led-accent: #FFFF00;
 }
 
+body[data-theme="terracotta_campus"] {
+  --bg-primary: #F5F6F8;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F0F2F5;
+  --bg-sidebar: #1E242B;
+  --bg-header: #FFFFFF;
+  --bg-input: #F0F2F5;
+  --border-color: #E2E8F0;
+  --border-subtle: #CBD5E1;
+  --text-primary: #1E242B;
+  --text-secondary: #525C6A;
+  --text-muted: #7A8594;
+  --color-accent: #DF5E06;
+  --color-accent-hover: #BF4110;
+  --color-accent-glow: rgba(223, 94, 6, 0.25);
+  --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.05);
+  --led-bg: #F5F6F8;
+  --led-text: #1E242B;
+  --led-accent: #DF5E06;
+}
+
+body[data-theme="cyber_matrix"] {
+  --bg-primary: #040D1A;
+  --bg-card: #0B1E36;
+  --bg-card-hover: #102A4C;
+  --bg-sidebar: #020710;
+  --bg-header: #040D1A;
+  --bg-input: #081628;
+  --border-color: rgba(0, 229, 255, 0.2);
+  --border-subtle: rgba(0, 229, 255, 0.1);
+  --text-primary: #E0F2FE;
+  --text-secondary: #93C5FD;
+  --text-muted: #60A5FA;
+  --color-accent: #00E5FF;
+  --color-accent-hover: #00B4D8;
+  --color-accent-glow: rgba(0, 229, 255, 0.35);
+  --shadow-card: 0 4px 20px rgba(0, 229, 255, 0.08);
+  --led-bg: #020914;
+  --led-text: #00FF88;
+  --led-accent: #00E5FF;
+}
+
 /* -------------------------------------------------------------------------- */
 /* RESET & GLOBAL STYLES                                                      */
 /* -------------------------------------------------------------------------- */
@@ -1465,6 +1507,21 @@ input:checked + .slider:before { transform: translateX(20px); }
   color: #38BDF8;
 }
 
+.rain-progress-bar {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 5px;
+}
+
+.rain-progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.35s ease;
+}
+
 /* Coordinates Grid */
 .coordinates-grid {
   display: grid;
@@ -1884,40 +1941,50 @@ pre {
 .replica-header-left {
   display: flex;
   align-items: center;
-  gap: 1.1rem;
+  gap: 1.25rem;
+  flex: 1;
+  max-width: calc(100% - 210px);
+  border: 1.5px solid var(--college-box-border, #D0D7DE);
+  border-radius: 8px;
+  padding: 6px 14px;
+  background-color: var(--college-box-bg, #FFFFFF);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  transition: all 0.25s ease;
 }
 
 .replica-logo-img {
-  width: 52px;
-  height: 60px;
+  width: 58px;
+  height: 68px;
   object-fit: contain;
   filter: drop-shadow(0 2px 4px rgba(217, 83, 30, 0.15));
+  flex-shrink: 0;
 }
 
 .college-text-group {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  flex: 1;
 }
 
 .replica-college-title {
   font-family: 'Montserrat', 'Inter', -apple-system, sans-serif;
-  font-size: 1.65rem;
+  font-size: 1.95rem;
   font-weight: 900;
-  color: var(--replica-accent, #DF5E06);
+  color: var(--college-title-color, var(--replica-accent, #DF5E06));
   line-height: 1.05;
   letter-spacing: 0.8px;
   text-transform: uppercase;
 }
 
 .replica-college-pill {
-  background-color: #155BB5;
-  color: #FFFFFF;
+  background-color: var(--college-sub-bg, #155BB5);
+  color: var(--college-sub-color, #FFFFFF);
   font-family: 'Montserrat', 'Inter', sans-serif;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 800;
-  letter-spacing: 1.8px;
-  padding: 2.5px 8px;
+  letter-spacing: 2px;
+  padding: 3px 10px;
   border-radius: 3px;
   margin-top: 3px;
   text-transform: uppercase;
@@ -1927,11 +1994,11 @@ pre {
 
 .replica-autonomous {
   display: block;
-  color: #C62828;
+  color: var(--college-auto-color, #C62828);
   font-family: 'Montserrat', 'Inter', sans-serif;
-  font-size: 0.65rem;
+  font-size: 0.7rem;
   font-weight: 800;
-  letter-spacing: 4px;
+  letter-spacing: 4.5px;
   margin-top: 2px;
   text-transform: uppercase;
   text-align: center;
@@ -2163,22 +2230,27 @@ pre {
   padding-bottom: 0.45rem;
   margin-bottom: 0.65rem;
 }
+.mini-replica-board .replica-header-left {
+  padding: 4px 10px;
+  gap: 0.8rem;
+  max-width: calc(100% - 150px);
+}
 .mini-replica-board .replica-logo-img {
-  width: 32px;
-  height: 38px;
+  width: 38px;
+  height: 44px;
   object-fit: contain;
 }
 .mini-replica-board .replica-college-title {
-  font-size: 1.05rem;
+  font-size: 1.18rem;
 }
 .mini-replica-board .replica-college-pill {
-  font-size: 0.56rem;
+  font-size: 0.58rem;
   padding: 1.5px 6px;
   letter-spacing: 1px;
 }
 .mini-replica-board .replica-autonomous {
-  font-size: 0.5rem;
-  letter-spacing: 2px;
+  font-size: 0.52rem;
+  letter-spacing: 2.5px;
 }
 .mini-replica-board .replica-date {
   font-size: 0.72rem;

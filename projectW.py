@@ -42,7 +42,7 @@ IS_PRODUCTION = os.getenv("FLASK_ENV") == "production" or bool(os.getenv("VERCEL
 SECRET_KEY = os.getenv("SECRET_KEY")
 if not SECRET_KEY:
     if IS_PRODUCTION:
-        import secrets
+        import secrets 
         logger.warning(
             "CRITICAL SECURITY NOTICE: 'SECRET_KEY' environment variable is not configured. "
             "Generated an ephemeral runtime key (sessions will not persist across container restarts)."

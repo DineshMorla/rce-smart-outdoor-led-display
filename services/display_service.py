@@ -54,6 +54,15 @@ DEFAULT_DISPLAY_CONFIG = {
     "font_size": "medium",      # small, medium, large
     "text_alignment": "center", # left, center, right
     
+    # Dedicated College Branding Box Appearance
+    "college_title_color": "#DF5E06",
+    "college_sub_bg": "#155BB5",
+    "college_sub_color": "#FFFFFF",
+    "college_auto_color": "#C62828",
+    "college_box_border": "#D0D7DE",
+    "college_box_bg": "#FFFFFF",
+    "college_name_expanded": True,
+    
     # State tracking
     "version": 1
 }
@@ -190,7 +199,7 @@ class DisplayService:
         current = self.get_config()["config"]
         # Merge validated fields
         for k, v in updated_fields.items():
-            if k in DEFAULT_DISPLAY_CONFIG:
+            if k in DEFAULT_DISPLAY_CONFIG or k.startswith("college_"):
                 current[k] = v
 
         current["version"] = current.get("version", 1) + 1

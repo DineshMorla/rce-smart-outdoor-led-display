@@ -152,6 +152,12 @@ class SensorService:
 
             conn.commit()
 
+        # Seed initial sensor history if empty so tables and exports work immediately
+        if not self._has_any_readings():
+            self._seed_initial_demo_history()
+        else:
+            self._load_latest_from_db()
+
     def _has_any_readings(self):
         with self._get_connection() as conn:
             cursor = conn.cursor()
@@ -422,12 +428,18 @@ class SensorService:
         params = []
 
         if start_date:
+            s_date = str(start_date).strip()
+            if len(s_date) <= 10:
+                s_date += " 00:00:00"
             query += " AND timestamp >= ?"
-            params.append(start_date)
+            params.append(s_date)
 
         if end_date:
+            e_date = str(end_date).strip()
+            if len(e_date) <= 10:
+                e_date += " 23:59:59"
             query += " AND timestamp <= ?"
-            params.append(end_date)
+            params.append(e_date)
 
         if source_filter and source_filter != "all":
             query += " AND source = ?"

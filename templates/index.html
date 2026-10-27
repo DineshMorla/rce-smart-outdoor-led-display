@@ -318,7 +318,7 @@
                 <!-- Mini Outdoor LED Matrix Container matching LED Screen Management -->
                 <div class="replica-board mini-replica-board" id="miniLedScreen">
                   <div class="replica-header">
-                    <div class="replica-header-left">
+                    <div class="replica-header-left replica-branding-box">
                       <img src="{{ url_for('static', filename='images/rce_emblem.png') }}" alt="RCE Logo" class="replica-logo-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_emblem.svg') }}';">
                       <div class="college-text-group">
                         <div class="replica-college-title" id="miniLedCollege">RAMACHANDRA</div>
@@ -475,8 +475,87 @@
             </div>
             <div class="section-actions">
               <button class="btn btn-sm btn-secondary" id="btnForceWeatherRefresh">
-                <i class="fa-solid fa-arrows-rotate"></i> Force Fetch from Open-Meteo
+                <i class="fa-solid fa-arrows-rotate" id="weatherRefreshSpinner"></i> Force Fetch from Open-Meteo
               </button>
+            </div>
+          </div>
+
+          <!-- Open-Meteo High-Precision Weather KPI Cards -->
+          <div class="metrics-grid mb-4">
+            <div class="metric-card">
+              <div class="metric-card-header">
+                <span class="metric-label">BAROMETRIC PRESSURE</span>
+                <span class="source-tag api-tag">OPEN-METEO</span>
+              </div>
+              <div class="metric-card-body">
+                <div class="metric-value-group">
+                  <span class="metric-value" id="valBarometerDetail">1007</span>
+                  <span class="metric-unit">hPa</span>
+                </div>
+                <div class="metric-icon-box" style="background: rgba(14, 165, 233, 0.15); color: #0EA5E9;">
+                  <i class="fa-solid fa-gauge-high"></i>
+                </div>
+              </div>
+              <div class="metric-card-footer">
+                <span class="status-indicator-text"><i class="fa-solid fa-circle-check text-success"></i> Mean Sea-Level Surface</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-card-header">
+                <span class="metric-label">CLOUD COVERAGE</span>
+                <span class="source-tag api-tag">SATELLITE</span>
+              </div>
+              <div class="metric-card-body">
+                <div class="metric-value-group">
+                  <span class="metric-value" id="valCloudCoverDetail">99</span>
+                  <span class="metric-unit">%</span>
+                </div>
+                <div class="metric-icon-box" style="background: rgba(99, 102, 241, 0.15); color: #818CF8;">
+                  <i class="fa-solid fa-cloud"></i>
+                </div>
+              </div>
+              <div class="metric-card-footer">
+                <span class="status-indicator-text" id="valCloudCoverStatus"><i class="fa-solid fa-cloud"></i> Overcast Sky</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-card-header">
+                <span class="metric-label">PRECIPITATION RATE</span>
+                <span class="source-tag api-tag">RADAR MODEL</span>
+              </div>
+              <div class="metric-card-body">
+                <div class="metric-value-group">
+                  <span class="metric-value" id="valPrecipRateDetail">0.0</span>
+                  <span class="metric-unit">mm/h</span>
+                </div>
+                <div class="metric-icon-box" style="background: rgba(16, 185, 129, 0.15); color: #10B981;">
+                  <i class="fa-solid fa-cloud-rain"></i>
+                </div>
+              </div>
+              <div class="metric-card-footer">
+                <span class="status-indicator-text" id="valPrecipIntensity"><i class="fa-solid fa-droplet"></i> Normal / Dry</span>
+              </div>
+            </div>
+
+            <div class="metric-card">
+              <div class="metric-card-header">
+                <span class="metric-label">3-HR AI FORECAST</span>
+                <span class="source-tag" style="background: rgba(245, 158, 11, 0.15); color: #F59E0B;">PREDICTION</span>
+              </div>
+              <div class="metric-card-body">
+                <div class="metric-value-group">
+                  <span class="metric-value" id="valAiForecastTemp">--.-</span>
+                  <span class="metric-unit">°C</span>
+                </div>
+                <div class="metric-icon-box" style="background: rgba(245, 158, 11, 0.15); color: #F59E0B;">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+              </div>
+              <div class="metric-card-footer">
+                <span class="status-indicator-text" id="valAiForecastRainRisk"><i class="fa-solid fa-cloud-showers-water"></i> Rain Risk: Syncing</span>
+              </div>
             </div>
           </div>
 
@@ -623,7 +702,7 @@
                 <div class="replica-board" id="ledMatrixScreen">
                   <!-- Header: College Emblem, Title & Date/Time -->
                   <div class="replica-header">
-                    <div class="replica-header-left">
+                    <div class="replica-header-left replica-branding-box">
                       <img src="{{ url_for('static', filename='images/rce_emblem.png') }}" alt="RCE Logo" class="replica-logo-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_emblem.svg') }}';">
                       <div class="college-text-group">
                         <div class="replica-college-title" id="ledPreviewCollegeName">RAMACHANDRA</div>
@@ -784,6 +863,67 @@
                     <input type="checkbox" id="cfgShowAnnouncement" checked>
                     <span>Scrolling Announcement</span>
                   </label>
+                </div>
+
+                <div class="form-divider"><i class="fa-solid fa-building-columns"></i> College Title & Logo Appearance (Dedicated Branding Column)</div>
+
+                <div class="form-row">
+                  <div class="form-group col-4">
+                    <label for="cfgCollegeTitleColor">College Title Color ("RAMACHANDRA")</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="cfgCollegeTitleColor" value="#DF5E06">
+                      <span class="color-hex" id="hexCollegeTitleColor">#DF5E06</span>
+                    </div>
+                  </div>
+                  <div class="form-group col-4">
+                    <label for="cfgCollegeSubBg">Subtitle Banner Background</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="cfgCollegeSubBg" value="#155BB5">
+                      <span class="color-hex" id="hexCollegeSubBg">#155BB5</span>
+                    </div>
+                  </div>
+                  <div class="form-group col-4">
+                    <label for="cfgCollegeSubColor">Subtitle Text Color</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="cfgCollegeSubColor" value="#FFFFFF">
+                      <span class="color-hex" id="hexCollegeSubColor">#FFFFFF</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group col-4">
+                    <label for="cfgCollegeAutoColor">Autonomous Text Color</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="cfgCollegeAutoColor" value="#C62828">
+                      <span class="color-hex" id="hexCollegeAutoColor">#C62828</span>
+                    </div>
+                  </div>
+                  <div class="form-group col-4">
+                    <label for="cfgCollegeBoxBorder">Branding Box Outline / Border</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="cfgCollegeBoxBorder" value="#D0D7DE">
+                      <span class="color-hex" id="hexCollegeBoxBorder">#D0D7DE</span>
+                    </div>
+                  </div>
+                  <div class="form-group col-4">
+                    <label for="cfgCollegeBoxBg">Branding Box Background</label>
+                    <div class="color-picker-input">
+                      <input type="color" id="cfgCollegeBoxBg" value="#FFFFFF">
+                      <span class="color-hex" id="hexCollegeBoxBg">#FFFFFF</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="form-row mb-3">
+                  <div class="col-12" style="display: flex; gap: 0.8rem; align-items: center; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--border-color);">
+                    <button type="button" class="btn btn-primary" id="btnSaveCollegeBranding">
+                      <i class="fa-solid fa-floppy-disk"></i> Save College Colors
+                    </button>
+                    <span class="text-muted" style="font-size: 0.85rem;">
+                      <i class="fa-solid fa-circle-check text-success"></i> Dedicated custom branding colors persist across displays and reloads.
+                    </span>
+                  </div>
                 </div>
 
                 <div class="form-divider">Color & Appearance Settings</div>
@@ -973,6 +1113,9 @@
                   <button class="btn btn-primary" id="btnApplyHistoryFilter">
                     <i class="fa-solid fa-filter"></i> Apply Filters
                   </button>
+                  <button class="btn btn-outline" id="btnResetHistoryFilter" style="margin-left: 0.5rem;" title="Reset Filters">
+                    <i class="fa-solid fa-rotate-left"></i> Reset
+                  </button>
                 </div>
               </div>
             </div>
@@ -1161,6 +1304,44 @@
               <p class="preset-desc">Maximum contrast ratio designed for outdoor displays, night monitoring, and industrial control rooms.</p>
               <button class="btn btn-sm btn-outline btn-block btn-apply-preset" data-preset="high_contrast">
                 Apply High Contrast
+              </button>
+            </div>
+
+            <!-- Preset 4: Terracotta Campus -->
+            <div class="card theme-preset-card" data-preset="terracotta_campus">
+              <div class="preset-header">
+                <h4>RCE Terracotta Heritage</h4>
+                <span class="badge" style="background: rgba(223, 94, 6, 0.15); color: #DF5E06; border-color: #DF5E06;">CAMPUS IDENTITY</span>
+              </div>
+              <div class="preset-palette">
+                <span class="palette-swatch" style="background: #F5F6F8;" title="Canvas Light"></span>
+                <span class="palette-swatch" style="background: #FFFFFF;" title="Pure White Card"></span>
+                <span class="palette-swatch" style="background: #DF5E06;" title="RCE Terracotta"></span>
+                <span class="palette-swatch" style="background: #155BB5;" title="Academic Blue"></span>
+                <span class="palette-swatch" style="background: #1E242B;" title="Dark Slate"></span>
+              </div>
+              <p class="preset-desc">Inspired by the Ramachandra College of Engineering physical outdoor display board and campus terracotta architecture.</p>
+              <button class="btn btn-sm btn-outline btn-block btn-apply-preset" data-preset="terracotta_campus">
+                Apply RCE Terracotta Heritage
+              </button>
+            </div>
+
+            <!-- Preset 5: Cyber Matrix -->
+            <div class="card theme-preset-card" data-preset="cyber_matrix">
+              <div class="preset-header">
+                <h4>Cyber Emerald Matrix</h4>
+                <span class="badge" style="background: rgba(0, 229, 255, 0.15); color: #00E5FF; border-color: #00E5FF;">FUTURISTIC</span>
+              </div>
+              <div class="preset-palette">
+                <span class="palette-swatch" style="background: #040D1A;" title="Deep Space"></span>
+                <span class="palette-swatch" style="background: #0B1E36;" title="Cyber Blue Card"></span>
+                <span class="palette-swatch" style="background: #00E5FF;" title="Neon Cyan"></span>
+                <span class="palette-swatch" style="background: #00FF88;" title="Matrix Green"></span>
+                <span class="palette-swatch" style="background: #38BDF8;" title="Electric Blue"></span>
+              </div>
+              <p class="preset-desc">Ultra-modern cybernetic dashboard styling with high-visibility neon cyan accents and glowing emerald indicators.</p>
+              <button class="btn btn-sm btn-outline btn-block btn-apply-preset" data-preset="cyber_matrix">
+                Apply Cyber Emerald Matrix
               </button>
             </div>
           </div>
