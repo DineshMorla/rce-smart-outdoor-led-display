@@ -56,6 +56,38 @@ class TestServices(unittest.TestCase):
         self.assertFalse(result["available"])
         self.assertIsNone(result["rain_probability"])
         self.assertIn("unavailable", result["status_message"].lower())
+        self.assertIn("open_meteo_time", result)
+        self.assertIn("open_meteo_date", result)
+
+    def test_weather_service_open_meteo_date_and_time_parsing(self):
+        ws = WeatherService()
+        mock_payload = {
+            "current": {
+                "time": "2026-10-27T14:30",
+                "temperature_2m": 31.2,
+                "relative_humidity_2m": 62.0,
+                "precipitation": 0.0,
+                "rain": 0.0,
+                "weather_code": 1,
+                "surface_pressure": 1008.5,
+                "cloud_cover": 20
+            },
+            "hourly": {
+                "time": ["2026-10-27T14:00", "2026-10-27T15:00"],
+                "precipitation_probability": [10, 15],
+                "temperature_2m": [31.0, 31.5],
+                "weather_code": [1, 1],
+                "cloud_cover": [20, 25]
+            }
+        }
+        mock_headers = {"Date": "Tue, 27 Oct 2026 09:00:00 GMT"}
+        parsed = ws._parse_open_meteo_response(mock_payload, headers=mock_headers)
+        self.assertTrue(parsed["available"])
+        self.assertIn("27 OCTOBER 2026", parsed["open_meteo_date"])
+        self.assertEqual(parsed["open_meteo_weekday"], "TUESDAY")
+        self.assertIn("TUESDAY, 27 OCTOBER 2026", parsed["open_meteo_full_date"])
+        self.assertEqual(parsed["open_meteo_time_short"], "02:30 PM")
+        self.assertIsNotNone(parsed["open_meteo_timestamp"])
 
     # --------------------------------------------------------------------------
     # Sensor Service Tests

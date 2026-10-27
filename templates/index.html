@@ -155,14 +155,14 @@
         </div>
 
         <div class="header-right">
-          <!-- Indian Standard Time (IST) Clock -->
-          <div class="ist-clock-pill">
+          <!-- Indian Standard Time (IST) Clock Synchronized with Open-Meteo -->
+          <div class="ist-clock-pill" title="Time & Date Synchronized with Open-Meteo Meteorological Reference Source">
             <i class="fa-regular fa-clock clock-icon"></i>
             <div class="clock-details">
               <div class="clock-time" id="istLiveTime">--:--:-- PM</div>
-              <div class="clock-date" id="istLiveDate">Loading IST...</div>
+              <div class="clock-date" id="istLiveDate">Loading Open-Meteo IST...</div>
             </div>
-            <span class="ist-badge">IST</span>
+            <span class="ist-badge" id="istClockSourceBadge">OPEN-METEO IST</span>
           </div>
 
           <!-- Quick Refresh Button -->
@@ -652,6 +652,18 @@
                 <div class="coord-item">
                   <span class="coord-label">Cache Interval</span>
                   <span class="coord-val">15 Minutes (Protects Open-Meteo rate quotas)</span>
+                </div>
+                <div class="coord-item">
+                  <span class="coord-label">Open-Meteo Reference Date</span>
+                  <span class="coord-val font-mono" id="geoOpenMeteoDate">Syncing...</span>
+                </div>
+                <div class="coord-item">
+                  <span class="coord-label">Open-Meteo Synchronized Clock</span>
+                  <span class="coord-val font-mono" id="geoOpenMeteoTime">Syncing...</span>
+                </div>
+                <div class="coord-item">
+                  <span class="coord-label">Time Synchronization</span>
+                  <span class="coord-val"><span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid #10B981;">ACTIVE • OPEN-METEO SOURCE</span></span>
                 </div>
                 <div class="coord-item">
                   <span class="coord-label">Last API Synchronization</span>

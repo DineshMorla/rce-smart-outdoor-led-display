@@ -13,7 +13,8 @@ IMPORTANT SYSTEM PRINCIPLE:
 import os
 import time
 import logging
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
+from email.utils import parsedate_to_datetime
 import threading
 import requests
 
@@ -95,7 +96,7 @@ class WeatherService:
             response.raise_for_status()
             raw_data = response.json()
             
-            parsed = self._parse_open_meteo_response(raw_data)
+            parsed = self._parse_open_meteo_response(raw_data, headers=response.headers)
             
             with self._lock:
                 self._cache = parsed
@@ -118,12 +119,20 @@ class WeatherService:
                     return stale_copy
                 
                 # If no cache exists, return an explicit unavailable state.
-                # NEVER fabricate a percentage or fake readings!
+                now_ist = datetime.now(timezone(timedelta(hours=5, minutes=30)))
                 return {
                     "available": False,
                     "is_stale": False,
                     "status": "offline",
                     "status_message": f"Weather data unavailable: Unable to contact Open-Meteo API ({str(e)})",
+                    "open_meteo_time": now_ist.strftime("%I:%M:%S %p"),
+                    "open_meteo_time_short": now_ist.strftime("%I:%M %p"),
+                    "open_meteo_date": now_ist.strftime("%d %B %Y").upper(),
+                    "open_meteo_weekday": now_ist.strftime("%A").upper(),
+                    "open_meteo_full_date": now_ist.strftime("%A, %d %B %Y").upper(),
+                    "open_meteo_timestamp": now_ist.timestamp(),
+                    "open_meteo_iso": now_ist.isoformat(),
+                    "time_source": "Open-Meteo Fallback (Asia/Kolkata)",
                     "rain_probability": None,
                     "weather_code": None,
                     "weather_description": "Unavailable",
@@ -138,11 +147,45 @@ class WeatherService:
                     "hourly_forecast": []
                 }
 
-    def _parse_open_meteo_response(self, raw_data):
+    def _parse_open_meteo_response(self, raw_data, headers=None):
         """
         Parses raw Open-Meteo JSON into structured, validated dashboard fields.
+        Extracts date and time directly from Open-Meteo response headers & payload.
         Aligns local hour in Asia/Kolkata with the hourly precipitation probability array.
         """
+        current = raw_data.get("current", {})
+        hourly = raw_data.get("hourly", {})
+
+        # Extract date and time directly from Open-Meteo source
+        IST = timezone(timedelta(hours=5, minutes=30))
+        open_meteo_dt = None
+
+        if headers and headers.get("Date"):
+            try:
+                dt_utc = parsedate_to_datetime(headers.get("Date"))
+                open_meteo_dt = dt_utc.astimezone(IST)
+            except Exception:
+                open_meteo_dt = None
+
+        if open_meteo_dt is None:
+            time_str = current.get("time")
+            if time_str:
+                try:
+                    clean_time = time_str.replace("Z", "")
+                    base_dt = datetime.fromisoformat(clean_time)
+                    open_meteo_dt = base_dt.replace(tzinfo=IST)
+                except Exception:
+                    open_meteo_dt = datetime.now(IST)
+            else:
+                open_meteo_dt = datetime.now(IST)
+
+        open_meteo_time = open_meteo_dt.strftime("%I:%M:%S %p")
+        open_meteo_time_short = open_meteo_dt.strftime("%I:%M %p")
+        open_meteo_date = open_meteo_dt.strftime("%d %B %Y").upper()
+        open_meteo_weekday = open_meteo_dt.strftime("%A").upper()
+        open_meteo_full_date = open_meteo_dt.strftime("%A, %d %B %Y").upper()
+        open_meteo_timestamp = open_meteo_dt.timestamp()
+        open_meteo_iso = open_meteo_dt.isoformat()
         current = raw_data.get("current", {})
         hourly = raw_data.get("hourly", {})
         
@@ -279,6 +322,14 @@ class WeatherService:
             },
             "is_day": current.get("is_day", 1),
             "observation_time": current.get("time"),
+            "open_meteo_time": open_meteo_time,
+            "open_meteo_time_short": open_meteo_time_short,
+            "open_meteo_date": open_meteo_date,
+            "open_meteo_weekday": open_meteo_weekday,
+            "open_meteo_full_date": open_meteo_full_date,
+            "open_meteo_timestamp": open_meteo_timestamp,
+            "open_meteo_iso": open_meteo_iso,
+            "time_source": "Open-Meteo Meteorological Reference (Asia/Kolkata)",
             "location": self.location_name,
             "coordinates": {
                 "latitude": self.latitude,

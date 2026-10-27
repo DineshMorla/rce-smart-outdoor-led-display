@@ -616,7 +616,9 @@
     <!-- 5. Footer Status Bar -->
     <footer class="screen-footer">
       <div class="footer-left">
-        <span>Last updated: <span id="valLastUpdated">10:53 PM</span></span>
+        <span>Time & Date: <strong style="color: var(--terracotta);">Open-Meteo Source (IST)</strong></span>
+        <span>•</span>
+        <span>Last synced: <span id="valLastUpdated">Syncing...</span></span>
         <span>•</span>
         <span>Mode: <span class="footer-mode-pill" id="valModeLabel">AMBIENT WEATHER FEED</span></span>
       </div>
@@ -635,21 +637,32 @@
 
   <script>
     /* ==========================================================================
-       REAL-TIME IST CLOCK SYNCHRONIZATION
+       REAL-TIME OPEN-METEO DATE & CLOCK SYNCHRONIZATION
        ========================================================================== */
-    function updateClock() {
-      const now = new Date();
-      
-      // Date in IST (e.g., "FRIDAY, 16 OCTOBER 2026")
-      const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
-      const day = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', day: 'numeric' });
-      const month = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'long' }).toUpperCase();
-      const year = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' });
-      
-      const elDate = document.getElementById('screenDateText');
-      if (elDate) elDate.textContent = `${weekday}, ${day} ${month} ${year}`;
+    let openMeteoTimeOffsetMs = 0;
+    let hasOpenMeteoTimeSync = false;
+    let openMeteoFullDateStr = null;
 
-      // Time in IST (e.g., "10:53:24 PM")
+    function updateClock() {
+      const now = hasOpenMeteoTimeSync
+        ? new Date(Date.now() + openMeteoTimeOffsetMs)
+        : new Date();
+      
+      // Date in IST Sourced from Open-Meteo
+      const elDate = document.getElementById('screenDateText');
+      if (elDate) {
+        if (openMeteoFullDateStr) {
+          elDate.textContent = openMeteoFullDateStr;
+        } else {
+          const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
+          const day = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', day: 'numeric' });
+          const month = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'long' }).toUpperCase();
+          const year = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' });
+          elDate.textContent = `${weekday}, ${day} ${month} ${year}`;
+        }
+      }
+
+      // Time in IST Sourced from Open-Meteo
       const timeStr = now.toLocaleTimeString('en-US', {
         timeZone: 'Asia/Kolkata',
         hour: '2-digit',
@@ -671,6 +684,15 @@
         const res = await fetch('/api/display/current');
         if (!res.ok) return;
         const data = await res.json();
+
+        // 0. Synchronize Clock & Date with Open-Meteo Source
+        const omTimestamp = data.open_meteo_timestamp || (data.weather && data.weather.open_meteo_timestamp);
+        if (omTimestamp) {
+          openMeteoTimeOffsetMs = (omTimestamp * 1000) - Date.now();
+          hasOpenMeteoTimeSync = true;
+          openMeteoFullDateStr = data.open_meteo_full_date || (data.weather && data.weather.open_meteo_full_date);
+          updateClock();
+        }
 
         // 1. Temperature & Humidity
         if (data.sensor) {
@@ -813,8 +835,8 @@
           }
         }
 
-        // Last updated timestamp
-        const timeNow = new Date().toLocaleTimeString('en-US', {
+        // Last updated timestamp from Open-Meteo
+        const timeNow = data.open_meteo_time_short || (data.weather && data.weather.open_meteo_time_short) || new Date().toLocaleTimeString('en-US', {
           timeZone: 'Asia/Kolkata', hour: '2-digit', minute: '2-digit', hour12: true
         });
         document.getElementById('valLastUpdated').textContent = timeNow;

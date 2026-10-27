@@ -70,6 +70,10 @@ class TestAPI(unittest.TestCase):
         data = response.get_json()
         self.assertIn("rain_probability", data)
         self.assertIn("weather_description", data)
+        self.assertIn("open_meteo_time", data)
+        self.assertIn("open_meteo_date", data)
+        self.assertIn("open_meteo_full_date", data)
+        self.assertIn("open_meteo_timestamp", data)
 
     def test_api_sensor_latest(self):
         response = self.client.get("/api/sensor-data/latest")

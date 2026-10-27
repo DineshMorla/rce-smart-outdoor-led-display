@@ -422,12 +422,23 @@ def api_display_current():
         }
 
     return jsonify({
-        "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "timestamp": weather_info.get("open_meteo_iso") or datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "open_meteo_date": weather_info.get("open_meteo_date"),
+        "open_meteo_full_date": weather_info.get("open_meteo_full_date"),
+        "open_meteo_time": weather_info.get("open_meteo_time"),
+        "open_meteo_time_short": weather_info.get("open_meteo_time_short"),
+        "open_meteo_timestamp": weather_info.get("open_meteo_timestamp"),
         "config": config_info["config"],
         "is_published": config_info["is_published"],
         "physical_sensor_connected": sensor_info.get("is_online", False) and not sensor_info.get("is_simulated", False),
         "sensor": sensor_payload,
         "weather": {
+            "open_meteo_date": weather_info.get("open_meteo_date"),
+            "open_meteo_full_date": weather_info.get("open_meteo_full_date"),
+            "open_meteo_time": weather_info.get("open_meteo_time"),
+            "open_meteo_time_short": weather_info.get("open_meteo_time_short"),
+            "open_meteo_timestamp": weather_info.get("open_meteo_timestamp"),
+            "time_source": weather_info.get("time_source", "Open-Meteo API (Asia/Kolkata)"),
             "rain_probability": weather_info.get("rain_probability", 0),
             "rain_category": weather_info.get("rain_category", "No Rain Expected"),
             "rain_level": weather_info.get("rain_level", "dry"),
