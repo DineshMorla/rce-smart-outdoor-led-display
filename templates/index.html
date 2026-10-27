@@ -37,11 +37,11 @@
       <!-- Sidebar Brand / Logo -->
       <div class="sidebar-brand">
         <div class="college-logo-wrapper">
-          <img src="{{ url_for('static', filename='images/college_logo.svg') }}" 
+          <img src="{{ url_for('static', filename='images/rce_emblem.png') }}" 
                alt="Ramachandra College of Engineering" 
                class="brand-logo"
                id="brandLogoImg"
-               onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/college_logo.png') }}';">
+               onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_emblem.svg') }}';">
         </div>
         <div class="brand-text">
           <span class="brand-title">RCE DISPLAY</span>
@@ -319,10 +319,11 @@
                 <div class="replica-board mini-replica-board" id="miniLedScreen">
                   <div class="replica-header">
                     <div class="replica-header-left">
-                      <img src="{{ url_for('static', filename='images/rce_emblem.svg') }}" alt="RCE Logo" class="replica-logo-img">
+                      <img src="{{ url_for('static', filename='images/rce_emblem.png') }}" alt="RCE Logo" class="replica-logo-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_emblem.svg') }}';">
                       <div class="college-text-group">
                         <div class="replica-college-title" id="miniLedCollege">RAMACHANDRA</div>
                         <div class="replica-college-pill" id="miniLedCollegeSub">COLLEGE OF ENGINEERING</div>
+                        <div class="replica-autonomous" id="miniLedAutonomous">A U T O N O M O U S</div>
                       </div>
                     </div>
                     <div class="replica-header-right">
@@ -623,10 +624,11 @@
                   <!-- Header: College Emblem, Title & Date/Time -->
                   <div class="replica-header">
                     <div class="replica-header-left">
-                      <img src="{{ url_for('static', filename='images/rce_emblem.svg') }}" alt="RCE Logo" class="replica-logo-img">
+                      <img src="{{ url_for('static', filename='images/rce_emblem.png') }}" alt="RCE Logo" class="replica-logo-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_emblem.svg') }}';">
                       <div class="college-text-group">
                         <div class="replica-college-title" id="ledPreviewCollegeName">RAMACHANDRA</div>
                         <div class="replica-college-pill" id="ledPreviewCollegeSub">COLLEGE OF ENGINEERING</div>
+                        <div class="replica-autonomous" id="ledPreviewAutonomous">A U T O N O M O U S</div>
                       </div>
                     </div>
                     <div class="replica-header-right">

@@ -86,8 +86,8 @@
     }
 
     .college-emblem-img {
-      width: 64px;
-      height: 64px;
+      width: 72px;
+      height: 84px;
       object-fit: contain;
       filter: drop-shadow(0 2px 4px rgba(217, 83, 30, 0.15));
     }
@@ -95,22 +95,42 @@
     .college-branding-text {
       display: flex;
       flex-direction: column;
+      align-items: flex-start;
     }
 
     .college-title-main {
       font-size: 2.3rem;
       font-weight: 900;
-      letter-spacing: 0.5px;
-      color: var(--terracotta);
-      line-height: 1.1;
+      letter-spacing: 1px;
+      color: var(--terracotta, #DF5E06);
+      line-height: 1.05;
+      text-transform: uppercase;
     }
 
     .college-title-sub {
-      font-size: 1.05rem;
-      font-weight: 600;
-      letter-spacing: 2px;
-      color: var(--text-muted);
-      margin-top: 4px;
+      background-color: #155BB5;
+      color: #FFFFFF;
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 2.5px;
+      padding: 3px 12px;
+      border-radius: 4px;
+      margin-top: 5px;
+      text-transform: uppercase;
+      display: inline-block;
+      align-self: flex-start;
+      box-shadow: 0 1px 4px rgba(21, 91, 181, 0.3);
+    }
+
+    .college-autonomous-sub {
+      color: #C62828;
+      font-size: 0.82rem;
+      font-weight: 800;
+      letter-spacing: 5px;
+      margin-top: 3px;
+      text-transform: uppercase;
+      text-align: center;
+      align-self: center;
     }
 
     .header-divider {
@@ -468,10 +488,11 @@
     <!-- 1. Header: Branding & Clock -->
     <header class="header-row">
       <div class="header-left">
-        <img src="{{ url_for('static', filename='images/rce_emblem.svg') }}" alt="RCE Logo" class="college-emblem-img">
+        <img src="{{ url_for('static', filename='images/rce_emblem.png') }}" alt="RCE Logo" class="college-emblem-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_emblem.svg') }}';">
         <div class="college-branding-text">
           <h1 class="college-title-main" id="screenCollegeName">RAMACHANDRA</h1>
-          <p class="college-title-sub" id="screenCollegeSub">COLLEGE OF ENGINEERING</p>
+          <div class="college-title-sub" id="screenCollegeSub">COLLEGE OF ENGINEERING</div>
+          <div class="college-autonomous-sub">A U T O N O M O U S</div>
         </div>
       </div>
 
