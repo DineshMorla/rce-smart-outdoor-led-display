@@ -298,6 +298,20 @@ async function fetchStatus() {
     statusLedCtrl.textContent = data.led_display.hardware_connected ? 'Synchronized' : 'Not Connected';
   }
 
+  // Update ESP32 Target URL and Connection Badge
+  const espUrl = data.esp32_sensor?.esp32_url || data.led_display?.esp32_url || 'http://192.168.68.72';
+  const statusEsp32Url = document.getElementById('statusEsp32Url');
+  if (statusEsp32Url) statusEsp32Url.textContent = espUrl;
+  const displayEsp32Url = document.getElementById('displayEsp32Url');
+  if (displayEsp32Url) displayEsp32Url.textContent = espUrl;
+
+  const badgeConn = document.getElementById('badgeEsp32Connection');
+  if (badgeConn) {
+    const isConn = data.led_display.hardware_connected || (data.esp32_sensor.is_online && !data.esp32_sensor.is_simulated);
+    badgeConn.className = 'item-badge ' + (isConn ? 'online' : 'offline');
+    badgeConn.textContent = isConn ? 'ONLINE & CONNECTED' : 'OFFLINE (STANDBY)';
+  }
+
   // Update Mini Preview Hardware Notice
   const miniNotice = document.getElementById('miniLedHwNotice');
   if (miniNotice) {
@@ -1883,12 +1897,63 @@ function initDeviceSettings() {
     }
   });
 
-  // Ping Hardware button
-  document.getElementById('btnPingHardware')?.addEventListener('click', async () => {
-    showToast('Pinging physical node interfaces...', 'info');
+  // ESP32 Direct Ping & Sync Handlers
+  document.getElementById('btnPingHardware')?.addEventListener('click', pingEsp32);
+  document.getElementById('btnPingEsp32Settings')?.addEventListener('click', pingEsp32);
+  document.getElementById('btnSyncHardware')?.addEventListener('click', syncEsp32Data);
+  document.getElementById('btnSyncEsp32Settings')?.addEventListener('click', syncEsp32Data);
+}
+
+async function pingEsp32() {
+  const feedback = document.getElementById('esp32SettingsFeedback');
+  if (feedback) feedback.textContent = 'Pinging ESP32 at http://192.168.68.72...';
+  showToast('Connecting to ESP32 at http://192.168.68.72...', 'info');
+
+  try {
+    const res = await fetch('/api/esp32/ping', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    const result = await res.json();
+    if (result.connected) {
+      showToast(result.message, 'success');
+      if (feedback) feedback.innerHTML = `<span class="text-success"><i class="fa-solid fa-circle-check"></i> Connected (${result.latency_ms}ms)</span>`;
+    } else {
+      showToast(result.message, 'warning');
+      if (feedback) feedback.innerHTML = `<span class="text-warning"><i class="fa-solid fa-circle-exclamation"></i> Offline: Target ${result.url} unreachable</span>`;
+    }
     await fetchStatus();
-    showToast('Node connectivity check complete', 'success');
-  });
+  } catch (err) {
+    showToast('Ping error: ' + err.message, 'danger');
+    if (feedback) feedback.textContent = 'Ping request failed';
+  }
+}
+
+async function syncEsp32Data() {
+  const feedback = document.getElementById('esp32SettingsFeedback');
+  if (feedback) feedback.textContent = 'Pulling live sensor data from http://192.168.68.72...';
+  showToast('Querying ESP32 for live DHT22 telemetry...', 'info');
+
+  try {
+    const res = await fetch('/api/esp32/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({})
+    });
+    const result = await res.json();
+    if (res.ok && result.success) {
+      showToast(result.message, 'success');
+      if (feedback) feedback.innerHTML = `<span class="text-success"><i class="fa-solid fa-circle-check"></i> Synchronized: ${result.reading.temperature}°C, ${result.reading.humidity}%</span>`;
+      await fetchAllData();
+    } else {
+      showToast(result.message || 'ESP32 currently unreachable on network', 'warning');
+      if (feedback) feedback.innerHTML = `<span class="text-warning"><i class="fa-solid fa-triangle-exclamation"></i> ${result.message}</span>`;
+    }
+  } catch (err) {
+    showToast('Sync request error: ' + err.message, 'danger');
+    if (feedback) feedback.textContent = 'Sync request failed';
+  }
 }
 
 async function toggleDemoMode(enabled) {

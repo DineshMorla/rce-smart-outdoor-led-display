@@ -30,6 +30,7 @@
  */
 
 #include <WiFi.h>
+#include <WebServer.h>
 #include <HTTPClient.h>
 #include <DHT.h>
 
@@ -37,14 +38,24 @@
 // Configuration Parameters (Update with your local network settings)
 // ------------------------------------------------------------------------------
 const char* WIFI_SSID     = "RCE_CAMPUS_WIFI";       // Enter your local Wi-Fi SSID
-const char* WIFI_PASSWORD = "RCE_WIFI_PASSWORD";   // Enter your Wi-Fi Password
+const char* WIFI_PASSWORD = "RCE_WIFI_PASSWORD";     // Enter your Wi-Fi Password
 
-// Flask Server Ingestion URL (Use PC's local IP on the same Wi-Fi network)
-// Example: "http://192.168.1.150:5000/api/sensor-data"
-const char* SERVER_URL    = "http://192.168.1.100:5000/api/sensor-data";
+// ESP32 Node Network Identity
+const char* ESP32_URL     = "http://192.168.68.72";  // Target Node URL
+
+// Static IP assignment matching ESP32_URL (192.168.68.72)
+IPAddress local_IP(192, 168, 68, 72);
+IPAddress gateway(192, 168, 68, 1);
+IPAddress subnet(255, 255, 255, 0);
+IPAddress primaryDNS(8, 8, 8, 8);
+
+// Flask Server Ingestion URL (Local server or Vercel production deployment)
+// Local: "http://192.168.68.100:5000/api/sensor-data"
+// Cloud: "https://rce-smart-outdoor-led-display.vercel.app/api/sensor-data"
+const char* SERVER_URL    = "https://rce-smart-outdoor-led-display.vercel.app/api/sensor-data";
 
 // Security API Key (MUST match SENSOR_API_KEY in backend .env file)
-const char* API_KEY       = "YOUR_ESP32_SECRET_TOKEN";
+const char* API_KEY       = "rce_esp32_secret_token_2026";
 
 // Unique Hardware Identifier
 const char* DEVICE_ID     = "ESP32-RCE-01";
@@ -58,8 +69,38 @@ const char* DEVICE_ID     = "ESP32-RCE-01";
 const unsigned long SEND_INTERVAL_MS = 30000;
 unsigned long lastSendTime = 0;
 
-// Initialize DHT sensor
+// Initialize DHT sensor & Embedded Web Server
 DHT dht(DHTPIN, DHTTYPE);
+WebServer server(80);
+
+void handleRoot() {
+  float temperature = dht.readTemperature();
+  float humidity = dht.readHumidity();
+  String json = "{";
+  json += "\"status\":\"online\",";
+  json += "\"device_id\":\"" + String(DEVICE_ID) + "\",";
+  json += "\"esp32_url\":\"" + String(ESP32_URL) + "\",";
+  json += "\"temperature\":" + (isnan(temperature) ? "0.0" : String(temperature, 1)) + ",";
+  json += "\"humidity\":" + (isnan(humidity) ? "0.0" : String(humidity, 1)) + ",";
+  json += "\"rssi\":" + String(WiFi.RSSI());
+  json += "}";
+  server.send(200, "application/json", json);
+}
+
+void handleDisplayUpdate() {
+  if (server.hasArg("plain")) {
+    String payload = server.arg("plain");
+    Serial.println("\n[LED MATRIX] Received published display payload:");
+    Serial.println(payload);
+    // Flash status LED to confirm reception
+    digitalWrite(STATUS_LED, HIGH);
+    delay(100);
+    digitalWrite(STATUS_LED, LOW);
+    server.send(200, "application/json", "{\"status\":\"success\",\"message\":\"LED display synchronized\"}");
+  } else {
+    server.send(400, "application/json", "{\"status\":\"error\",\"message\":\"Payload missing\"}");
+  }
+}
 
 void setup() {
   Serial.begin(115200);
@@ -72,6 +113,7 @@ void setup() {
   Serial.println(" RAMACHANDRA COLLEGE OF ENGINEERING - SENSOR NODE");
   Serial.println(" Smart Outdoor LED Information Display Board");
   Serial.println(" Device ID: " + String(DEVICE_ID));
+  Serial.println(" Node URL:  " + String(ESP32_URL));
   Serial.println("=======================================================");
 
   // Initialize Physical Sensor
@@ -80,9 +122,20 @@ void setup() {
 
   // Connect to Campus Wi-Fi
   connectWiFi();
+
+  // Setup WebServer REST endpoints
+  server.on("/", HTTP_GET, handleRoot);
+  server.on("/data", HTTP_GET, handleRoot);
+  server.on("/sensor", HTTP_GET, handleRoot);
+  server.on("/display", HTTP_POST, handleDisplayUpdate);
+  server.begin();
+  Serial.println("[HTTP SERVER] ESP32 Web Server active on port 80 at " + String(ESP32_URL));
 }
 
 void loop() {
+  // Handle incoming HTTP requests from Flask dashboard
+  server.handleClient();
+
   // Verify Wi-Fi connectivity and reconnect if dropped
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("[WIFI] Connection lost. Attempting reconnection...");

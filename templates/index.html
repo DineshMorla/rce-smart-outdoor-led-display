@@ -388,15 +388,24 @@
                 <div class="card-title">
                   <i class="fa-solid fa-microchip"></i> Node & Connectivity Status
                 </div>
-                <button class="btn btn-xs btn-outline" id="btnPingHardware">
-                  <i class="fa-solid fa-signal"></i> Check Status
-                </button>
+                <div class="d-flex gap-2">
+                  <button class="btn btn-xs btn-outline" id="btnPingHardware">
+                    <i class="fa-solid fa-signal"></i> Ping ESP32
+                  </button>
+                  <button class="btn btn-xs btn-outline" id="btnSyncHardware">
+                    <i class="fa-solid fa-cloud-arrow-down"></i> Sync
+                  </button>
+                </div>
               </div>
               <div class="card-body">
                 <div class="status-summary-list">
                   <div class="status-summary-item">
                     <span class="item-title">ESP32 Sensor Unit</span>
                     <span class="item-badge online" id="statusBadgeEsp32">ONLINE (DEMO)</span>
+                  </div>
+                  <div class="status-summary-item">
+                    <span class="item-title">ESP32 Target URL</span>
+                    <span class="item-value font-mono text-accent" id="statusEsp32Url">http://192.168.68.72</span>
                   </div>
                   <div class="status-summary-item">
                     <span class="item-title">Device ID</span>
@@ -1455,6 +1464,50 @@
             </div>
           </div>
 
+          <!-- ESP32 Hardware Direct Connection Card -->
+          <div class="card mb-4" style="border-left: 4px solid var(--accent, #DF5E06);">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-microchip text-accent"></i> ESP32 Hardware Node Connection (<span class="font-mono text-accent">http://192.168.68.72</span>)
+              </div>
+              <span class="item-badge" id="badgeEsp32Connection">Checking...</span>
+            </div>
+            <div class="card-body">
+              <p class="text-muted">
+                Configured IP &amp; REST endpoint for physical ESP32 microcontroller driving DHT22 sensor and outdoor LED signage board.
+                Supports 2-way communication: active polling of DHT22/BME280 telemetry and direct HTTP POST screen updating.
+              </p>
+              <div class="settings-grid mb-3">
+                <div class="setting-item">
+                  <span class="setting-key">ESP32 Target URL:</span>
+                  <span class="setting-val font-mono" id="displayEsp32Url">http://192.168.68.72</span>
+                </div>
+                <div class="setting-item">
+                  <span class="setting-key">Configured IP:</span>
+                  <span class="setting-val font-mono">192.168.68.72</span>
+                </div>
+                <div class="setting-item">
+                  <span class="setting-key">Default Port:</span>
+                  <span class="setting-val font-mono">80 (HTTP WebServer)</span>
+                </div>
+                <div class="setting-item">
+                  <span class="setting-key">Adapter Mode:</span>
+                  <span class="setting-val">Dual HTTP REST &amp; Raw TCP Socket</span>
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2 align-items-center">
+                <button class="btn btn-primary" id="btnPingEsp32Settings">
+                  <i class="fa-solid fa-tower-broadcast"></i> Ping ESP32 (http://192.168.68.72)
+                </button>
+                <button class="btn btn-secondary" id="btnSyncEsp32Settings">
+                  <i class="fa-solid fa-cloud-arrow-down"></i> Pull Live Sensor Data from ESP32
+                </button>
+                <span class="text-muted small ml-2" id="esp32SettingsFeedback"></span>
+              </div>
+            </div>
+          </div>
+
           <!-- Developer Simulator Control Card -->
           <div class="card mb-4">
             <div class="card-header">
@@ -1548,55 +1601,91 @@
  * RCE Smart Outdoor LED Information Display Board - ESP32 Firmware
  * Ramachandra College of Engineering, Vatluru, Eluru, AP
  * 
- * Target: ESP32 Dev Module
+ * Target: ESP32 Dev Module (Node IP: 192.168.68.72)
  * Sensor: DHT22 (AM2302) on GPIO 4
  */
 #include &lt;WiFi.h&gt;
+#include &lt;WebServer.h&gt;
 #include &lt;HTTPClient.h&gt;
 #include &lt;DHT.h&gt;
 
 const char* ssid = "RCE_WIFI_SSID";
 const char* password = "RCE_WIFI_PASSWORD";
-const char* serverUrl = "http://192.168.1.100:5000/api/sensor-data";
-const char* apiKey = "YOUR_ESP32_SECRET_TOKEN";
+const char* ESP32_URL = "http://192.168.68.72";
+const char* serverUrl = "https://rce-smart-outdoor-led-display.vercel.app/api/sensor-data";
+const char* apiKey = "rce_esp32_secret_token_2026";
 const char* deviceId = "ESP32-RCE-01";
 
 #define DHTPIN 4
 #define DHTTYPE DHT22
 DHT dht(DHTPIN, DHTTYPE);
+WebServer server(80);
+
+void handleRoot() {
+  float temp = dht.readTemperature();
+  float hum = dht.readHumidity();
+  String json = "{\"status\":\"online\",\"device_id\":\"" + String(deviceId) + 
+                "\",\"temperature\":" + String(temp, 1) + 
+                ",\"humidity\":" + String(hum, 1) + "}";
+  server.send(200, "application/json", json);
+}
+
+void handleDisplay() {
+  if (server.hasArg("plain")) {
+    String body = server.arg("plain");
+    Serial.println("[LED UPDATE] Received display payload from dashboard: " + body);
+    server.send(200, "application/json", "{\"status\":\"ok\",\"message\":\"LED Display updated\"}");
+  } else {
+    server.send(400, "application/json", "{\"status\":\"error\",\"message\":\"Empty payload\"}");
+  }
+}
 
 void setup() {
   Serial.begin(115200);
   dht.begin();
+
+  // Configure static IP to match http://192.168.68.72
+  IPAddress local_IP(192, 168, 68, 72);
+  IPAddress gateway(192, 168, 68, 1);
+  IPAddress subnet(255, 255, 255, 0);
+  WiFi.config(local_IP, gateway, subnet);
+
   WiFi.begin(ssid, password);
   while (WiFi.status() != WL_CONNECTED) {
     delay(500);
     Serial.print(".");
   }
-  Serial.println("\nWiFi Connected! IP: " + WiFi.localIP().toString());
+  Serial.println("\nWiFi Connected! ESP32 URL: " + String(ESP32_URL));
+
+  // REST endpoints for Flask dashboard
+  server.on("/", HTTP_GET, handleRoot);
+  server.on("/data", HTTP_GET, handleRoot);
+  server.on("/display", HTTP_POST, handleDisplay);
+  server.begin();
 }
 
 void loop() {
-  if (WiFi.status() == WL_CONNECTED) {
-    float temp = dht.readTemperature();
-    float hum = dht.readHumidity();
+  server.handleClient();
 
-    if (!isnan(temp) &amp;&amp; !isnan(hum)) {
-      HTTPClient http;
-      http.begin(serverUrl);
-      http.addHeader("Content-Type", "application/json");
-      http.addHeader("X-API-KEY", apiKey);
-
-      String payload = "{\"temperature\":" + String(temp, 1) + 
-                       ",\"humidity\":" + String(hum, 1) + 
-                       ",\"device_id\":\"" + String(deviceId) + "\"}";
-
-      int httpResponseCode = http.POST(payload);
-      Serial.printf("POST status: %d\n", httpResponseCode);
-      http.end();
+  static unsigned long lastSend = 0;
+  if (millis() - lastSend &gt; 30000) {
+    lastSend = millis();
+    if (WiFi.status() == WL_CONNECTED) {
+      float temp = dht.readTemperature();
+      float hum = dht.readHumidity();
+      if (!isnan(temp) &amp;&amp; !isnan(hum)) {
+        HTTPClient http;
+        http.begin(serverUrl);
+        http.addHeader("Content-Type", "application/json");
+        http.addHeader("X-API-KEY", apiKey);
+        String payload = "{\"temperature\":" + String(temp, 1) + 
+                         ",\"humidity\":" + String(hum, 1) + 
+                         ",\"device_id\":\"" + String(deviceId) + "\"}";
+        http.POST(payload);
+        http.end();
+      }
     }
   }
-  delay(30000); // Send reading every 30 seconds
 }</pre>
               </div>
             </div>

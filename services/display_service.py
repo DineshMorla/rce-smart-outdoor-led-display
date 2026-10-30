@@ -8,10 +8,12 @@ import os
 import json
 import socket
 import logging
+import urllib.parse
 from datetime import datetime
 from threading import Lock
 from contextlib import contextmanager
 import sqlite3
+import requests
 
 logger = logging.getLogger(__name__)
 
@@ -70,57 +72,109 @@ DEFAULT_DISPLAY_CONFIG = {
 
 class LEDHardwareAdapter:
     """
-    Hardware integration adapter for physical Outdoor LED Display panels.
+    Hardware integration adapter for physical Outdoor LED Display panels and ESP32 nodes.
     Supports integration with:
-    1. ESP32 driving HUB75 P10/P5 RGB LED Matrix Panels (via HTTP/WebSocket/UDP)
-    2. Arduino/ESP32 driving MAX7219 Dot Matrix Panels (via Serial or Wi-Fi)
-    3. Commercial RS485 / Modbus / Ethernet LED Signage Controllers
+    1. ESP32 driving HUB75 P10/P5 RGB LED Matrix Panels (via HTTP REST / WebServer / Sockets)
+    2. Arduino/ESP32 driving MAX7219 Dot Matrix Panels (via Wi-Fi or Serial)
+    3. Direct HTTP REST endpoints (e.g., http://192.168.68.72/display)
     """
     def __init__(self):
-        self.ip = os.getenv("LED_HARDWARE_IP", "").strip()
-        self.port = int(os.getenv("LED_HARDWARE_PORT", "8080"))
-        self.timeout = 2.0  # seconds
+        self.ip = os.getenv("LED_HARDWARE_IP", "192.168.68.72").strip()
+        try:
+            self.port = int(os.getenv("LED_HARDWARE_PORT", "80"))
+        except (ValueError, TypeError):
+            self.port = 80
+
+        url_env = os.getenv("ESP32_URL", "").strip()
+        if url_env:
+            if not url_env.startswith("http://") and not url_env.startswith("https://"):
+                url_env = f"http://{url_env}"
+            self.url = url_env
+            if not self.ip:
+                parsed = urllib.parse.urlparse(self.url)
+                self.ip = parsed.hostname or ""
+                if parsed.port:
+                    self.port = parsed.port
+        elif self.ip:
+            self.url = f"http://{self.ip}:{self.port}" if self.port not in (80, 443) else f"http://{self.ip}"
+        else:
+            self.url = ""
+
+        self.timeout = 1.5  # seconds
 
     def is_hardware_connected(self) -> bool:
         """
-        Attempts a quick TCP ping to verify if the physical LED controller is reachable.
-        If no IP configured or connection fails, cleanly returns False.
+        Attempts a quick TCP socket ping and HTTP check to verify if the physical ESP32 is reachable.
+        If connection fails or hardware is offline, cleanly returns False.
         """
-        if not self.ip:
+        if not self.ip and not self.url:
             return False
-            
-        try:
-            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-                sock.settimeout(self.timeout)
-                result = sock.connect_ex((self.ip, self.port))
-                return result == 0
-        except Exception as e:
-            logger.debug(f"Hardware ping check failed: {e}")
-            return False
+
+        # 1. Quick TCP socket probe (fastest on LAN)
+        if self.ip:
+            try:
+                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                    sock.settimeout(0.8)
+                    if sock.connect_ex((self.ip, self.port)) == 0:
+                        return True
+            except Exception as e:
+                logger.debug(f"Hardware socket check failed: {e}")
+
+        # 2. HTTP reachability check (e.g. ESP32 WebServer)
+        if self.url:
+            try:
+                resp = requests.get(self.url, timeout=1.0)
+                if resp.status_code < 500:
+                    return True
+            except Exception as e:
+                logger.debug(f"Hardware HTTP check failed: {e}")
+
+        return False
 
     def transmit_to_hardware(self, payload: dict) -> tuple[bool, str]:
         """
-        Transmits display payload to physical LED board.
+        Transmits display payload to physical ESP32 / LED board.
         Returns: (success: bool, status_message: str)
         """
-        if not self.ip:
+        target_display = self.url or (f"{self.ip}:{self.port}" if self.ip else "")
+        if not target_display:
             return False, "Preview only — LED device not connected (No hardware IP configured in .env)."
 
         if not self.is_hardware_connected():
-            return False, f"Preview only — LED device not connected (Target {self.ip}:{self.port} unreachable)."
+            return False, f"Preview only — LED device not connected (Target {target_display} unreachable)."
 
-        try:
-            # Send payload to LED device via TCP socket / HTTP
-            json_bytes = (json.dumps(payload) + "\n").encode("utf-8")
-            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-                sock.settimeout(4.0)
-                sock.connect((self.ip, self.port))
-                sock.sendall(json_bytes)
-                response = sock.recv(1024).decode("utf-8")
-                return True, f"Successfully transmitted to physical LED controller at {self.ip}:{self.port} ({response.strip()})"
-        except Exception as e:
-            logger.error(f"Error transmitting to physical LED controller: {e}")
-            return False, f"Preview only — Hardware transmission error ({str(e)})"
+        # Priority 1: Transmit via HTTP POST to ESP32 WebServer endpoint
+        if self.url:
+            endpoints = [
+                f"{self.url.rstrip('/')}/display",
+                self.url.rstrip('/'),
+                f"{self.url.rstrip('/')}/api/display"
+            ]
+            for endpoint in endpoints:
+                try:
+                    resp = requests.post(endpoint, json=payload, timeout=2.0)
+                    if resp.status_code in (200, 201, 204):
+                        return True, f"Successfully transmitted to ESP32 LED controller at {self.url} (HTTP {resp.status_code})"
+                except Exception as e:
+                    logger.debug(f"HTTP transmit to {endpoint} failed: {e}")
+
+        # Priority 2: Transmit via raw TCP socket fallback
+        if self.ip:
+            try:
+                json_bytes = (json.dumps(payload) + "\n").encode("utf-8")
+                with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                    sock.settimeout(2.5)
+                    sock.connect((self.ip, self.port))
+                    sock.sendall(json_bytes)
+                    try:
+                        response = sock.recv(1024).decode("utf-8")
+                    except Exception:
+                        response = "OK"
+                    return True, f"Successfully transmitted to physical LED controller at {self.ip}:{self.port} ({response.strip()})"
+            except Exception as e:
+                logger.error(f"Error transmitting to physical LED controller via socket: {e}")
+
+        return False, f"Preview only — Hardware transmission error to target {target_display}"
 
 
 class DisplayService:
@@ -179,6 +233,7 @@ class DisplayService:
                 published_at = updated_at
 
         hw_connected = self.hardware_adapter.is_hardware_connected()
+        hw_target = self.hardware_adapter.url or (f"{self.hardware_adapter.ip}:{self.hardware_adapter.port}" if self.hardware_adapter.ip else "None")
 
         return {
             "config": config,
@@ -186,9 +241,10 @@ class DisplayService:
             "updated_at": updated_at,
             "published_at": published_at,
             "hardware_connected": hw_connected,
-            "hardware_target": f"{self.hardware_adapter.ip}:{self.hardware_adapter.port}" if self.hardware_adapter.ip else "None",
+            "hardware_target": hw_target,
+            "esp32_url": self.hardware_adapter.url or f"http://{self.hardware_adapter.ip}:{self.hardware_adapter.port}",
             "status_notice": (
-                "Physical LED connected and synchronized" 
+                f"Physical ESP32 LED connected at {hw_target} and synchronized" 
                 if hw_connected 
                 else "Preview only — LED device not connected"
             )

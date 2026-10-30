@@ -9,6 +9,7 @@ import tempfile
 import json
 import sqlite3
 import openpyxl
+from unittest.mock import patch, MagicMock
 
 from services.weather_service import WeatherService, WMO_WEATHER_CODES
 from services.sensor_service import SensorService
@@ -370,6 +371,43 @@ class TestServices(unittest.TestCase):
         self.assertEqual(cfg3["secondary_message"], "Report at Main Auditorium by 9:00 AM")
         self.assertEqual(cfg3["scroll_speed"], 8)
         self.assertFalse(cfg3["show_temperature"])
+
+    def test_esp32_connection_and_sync(self):
+        """Verifies ESP32 URL resolution, ping handling, and active sensor pull."""
+        # Check URL resolution
+        esp_url = self.sensor_service.get_esp32_url()
+        self.assertIn("192.168.68.72", esp_url)
+
+        # Test simulated ping success
+        with patch("requests.get") as mock_get:
+            mock_resp = MagicMock()
+            mock_resp.status_code = 200
+            mock_resp.json.return_value = {
+                "temperature": 29.5,
+                "humidity": 68.2,
+                "device_id": "ESP32-RCE-01"
+            }
+            mock_get.return_value = mock_resp
+
+            ping_res = self.sensor_service.ping_esp32()
+            self.assertTrue(ping_res["connected"])
+            self.assertIn("192.168.68.72", ping_res["url"])
+
+            # Test active pull / sync
+            sync_res = self.sensor_service.poll_esp32_sensor()
+            self.assertTrue(sync_res["success"])
+            self.assertEqual(sync_res["reading"]["temperature"], 29.5)
+            self.assertEqual(sync_res["reading"]["humidity"], 68.2)
+            self.assertEqual(sync_res["reading"]["source"], "physical_sensor")
+
+        # Test unreachable ESP32 handling (graceful, no crash)
+        with patch("requests.get", side_effect=Exception("Connection refused")):
+            ping_fail = self.sensor_service.ping_esp32()
+            self.assertFalse(ping_fail["connected"])
+            self.assertIn("192.168.68.72", ping_fail["url"])
+
+            sync_fail = self.sensor_service.poll_esp32_sensor()
+            self.assertFalse(sync_fail["success"])
 
 
 if __name__ == "__main__":

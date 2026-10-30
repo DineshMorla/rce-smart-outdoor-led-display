@@ -11,8 +11,8 @@ import random
 import logging
 from datetime import datetime
 from threading import Lock
-
 from contextlib import contextmanager
+import requests
 
 logger = logging.getLogger(__name__)
 
@@ -378,6 +378,7 @@ class SensorService:
         # Priority 2: Demo simulator (if explicitly enabled)
         # Priority 3: Offline / No data state
         
+        esp_url = self.get_esp32_url()
         if is_physical_online:
             reading = self.last_physical_reading
             return {
@@ -388,7 +389,8 @@ class SensorService:
                 "status_label": "PHYSICAL SENSOR ONLINE",
                 "device_id": reading["device_id"],
                 "last_seen_seconds": int(time_since_physical) if time_since_physical else 0,
-                "demo_mode_active": self.demo_mode_enabled
+                "demo_mode_active": self.demo_mode_enabled,
+                "esp32_url": esp_url
             }
         elif self.demo_mode_enabled:
             # If physical sensor is offline, fallback to demo simulator if enabled
@@ -403,7 +405,8 @@ class SensorService:
                 "last_seen_seconds": 0,
                 "demo_mode_active": True,
                 "physical_status": "offline",
-                "notice": "Simulated readings active for preview and testing. Real ESP32 not connected."
+                "notice": "Simulated readings active for preview and testing. Real ESP32 not connected.",
+                "esp32_url": esp_url
             }
         else:
             # Demo mode is off AND physical sensor is offline
@@ -417,7 +420,8 @@ class SensorService:
                 "device_id": self.last_physical_reading["device_id"] if self.last_physical_reading else "None",
                 "last_seen_seconds": int(time_since_physical) if time_since_physical else None,
                 "demo_mode_active": False,
-                "notice": "Physical sensor offline. No sensor data received within timeout period."
+                "notice": "Physical sensor offline. No sensor data received within timeout period.",
+                "esp32_url": esp_url
             }
 
     def get_history(self, limit=100, start_date=None, end_date=None, source_filter=None):
@@ -458,6 +462,92 @@ class SensorService:
         """Allows enabling or disabling the development sensor simulator."""
         self.demo_mode_enabled = bool(enabled)
         return self.demo_mode_enabled
+
+    def get_esp32_url(self):
+        """Resolves the configured ESP32 target URL."""
+        url = os.getenv("ESP32_URL", "").strip()
+        if not url:
+            ip = os.getenv("LED_HARDWARE_IP", "192.168.68.72").strip()
+            port = os.getenv("LED_HARDWARE_PORT", "80").strip()
+            if ip:
+                url = f"http://{ip}:{port}" if port not in ("80", "443") else f"http://{ip}"
+            else:
+                url = "http://192.168.68.72"
+        if not url.startswith("http://") and not url.startswith("https://"):
+            url = f"http://{url}"
+        return url
+
+    def ping_esp32(self, custom_url=None):
+        """
+        Tests connectivity to the ESP32 node.
+        Returns: { 'connected': bool, 'url': str, 'latency_ms': float, 'message': str }
+        """
+        target_url = custom_url or self.get_esp32_url()
+        start = time.time()
+        try:
+            resp = requests.get(target_url, timeout=2.0)
+            latency = (time.time() - start) * 1000.0
+            return {
+                "connected": True,
+                "url": target_url,
+                "status_code": resp.status_code,
+                "latency_ms": round(latency, 1),
+                "message": f"ESP32 is online and responding at {target_url} (HTTP {resp.status_code}, {latency:.1f}ms)"
+            }
+        except Exception as e:
+            latency = (time.time() - start) * 1000.0
+            return {
+                "connected": False,
+                "url": target_url,
+                "status_code": None,
+                "latency_ms": round(latency, 1),
+                "message": f"Cannot reach ESP32 at {target_url} ({str(e)})"
+            }
+
+    def poll_esp32_sensor(self, custom_url=None, open_meteo_ref=None):
+        """
+        Actively queries ESP32 at target URL (e.g. http://192.168.68.72/data or /)
+        to pull real-time DHT22/BME280 sensor readings into the database.
+        """
+        base_url = custom_url or self.get_esp32_url()
+        candidate_paths = ["/data", "/sensor", "/readings", ""]
+
+        last_error = None
+        for path in candidate_paths:
+            query_url = f"{base_url.rstrip('/')}{path}"
+            try:
+                resp = requests.get(query_url, timeout=2.0)
+                if resp.status_code == 200:
+                    try:
+                        data = resp.json()
+                    except Exception:
+                        continue
+
+                    if isinstance(data, dict) and "temperature" in data and "humidity" in data:
+                        is_valid, validated = self.validate_reading(data)
+                        if is_valid:
+                            reading = self.record_reading(
+                                temperature=validated["temperature"],
+                                humidity=validated["humidity"],
+                                device_id=validated["device_id"],
+                                source="physical_sensor",
+                                open_meteo_ref=open_meteo_ref
+                            )
+                            return {
+                                "success": True,
+                                "url": query_url,
+                                "reading": reading,
+                                "message": f"Successfully pulled live telemetry from ESP32 at {query_url}"
+                            }
+            except Exception as err:
+                last_error = err
+
+        return {
+            "success": False,
+            "url": base_url,
+            "reading": None,
+            "message": f"Could not pull data from ESP32 at {base_url} ({last_error or 'No valid telemetry JSON returned'})"
+        }
 
 
 # Global singleton instance

@@ -188,7 +188,8 @@ def api_status():
             "is_online": sensor_status["is_online"],
             "is_simulated": sensor_status["is_simulated"],
             "device_id": sensor_status["device_id"],
-            "demo_mode_active": sensor_status["demo_mode_active"]
+            "demo_mode_active": sensor_status["demo_mode_active"],
+            "esp32_url": sensor_service.get_esp32_url()
         },
         "weather_api": {
             "provider": "Open-Meteo",
@@ -199,6 +200,8 @@ def api_status():
         "led_display": {
             "is_published": display_info["is_published"],
             "hardware_connected": display_info["hardware_connected"],
+            "hardware_target": display_info.get("hardware_target"),
+            "esp32_url": display_info.get("esp32_url"),
             "status_notice": display_info["status_notice"]
         }
     })
@@ -341,6 +344,45 @@ def api_simulate_tick():
         "status": "success",
         "simulated_reading": tick
     })
+
+
+# ------------------------------------------------------------------------------
+# ESP32 Direct Hardware Connection & Sync API
+# ------------------------------------------------------------------------------
+@app.route("/api/esp32/status", methods=["GET"])
+def api_esp32_status():
+    """Returns connection parameters and health for ESP32 at configured URL."""
+    esp32_url = sensor_service.get_esp32_url()
+    display_info = display_service.get_config()
+    sensor_stat = sensor_service.get_latest_status()
+    return jsonify({
+        "status": "success",
+        "esp32_url": esp32_url,
+        "hardware_target": display_info.get("hardware_target"),
+        "hardware_connected": display_info.get("hardware_connected"),
+        "sensor_status": sensor_stat
+    })
+
+
+@app.route("/api/esp32/ping", methods=["POST"])
+def api_esp32_ping():
+    """Directly pings configured ESP32 at http://192.168.68.72."""
+    data = request.get_json(silent=True) or {}
+    custom_url = data.get("esp32_url")
+    result = sensor_service.ping_esp32(custom_url=custom_url)
+    return jsonify(result)
+
+
+@app.route("/api/esp32/sync", methods=["POST"])
+@login_required
+def api_esp32_sync():
+    """Actively pulls live telemetry from ESP32 at http://192.168.68.72 into database."""
+    data = request.get_json(silent=True) or {}
+    custom_url = data.get("esp32_url")
+    weather_ref = weather_service.get_weather()
+    sync_result = sensor_service.poll_esp32_sensor(custom_url=custom_url, open_meteo_ref=weather_ref)
+    code = 200 if sync_result.get("success") else 503
+    return jsonify(sync_result), code
 
 
 # ------------------------------------------------------------------------------

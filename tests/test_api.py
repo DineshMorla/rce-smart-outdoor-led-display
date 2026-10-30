@@ -198,6 +198,27 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn(b"Sign In to Dashboard", res.data)
 
+    def test_esp32_api_endpoints(self):
+        # 1. GET /api/esp32/status
+        status_res = self.client.get("/api/esp32/status")
+        self.assertEqual(status_res.status_code, 200)
+        status_data = status_res.get_json()
+        self.assertEqual(status_data["status"], "success")
+        self.assertIn("192.168.68.72", status_data["esp32_url"])
+
+        # 2. POST /api/esp32/ping (unreachable handled cleanly)
+        ping_res = self.client.post("/api/esp32/ping", json={})
+        self.assertEqual(ping_res.status_code, 200)
+        ping_data = ping_res.get_json()
+        self.assertIn("192.168.68.72", ping_data["url"])
+        self.assertIn("connected", ping_data)
+
+        # 3. POST /api/esp32/sync (requires login)
+        with self.client.session_transaction() as sess:
+            sess["logged_in"] = True
+        sync_res = self.client.post("/api/esp32/sync", json={})
+        self.assertIn(sync_res.status_code, [200, 503])
+
 
 if __name__ == "__main__":
     unittest.main()
