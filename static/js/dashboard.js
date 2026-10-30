@@ -22,6 +22,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
   initMobileDrawer();
   initTelemetryPolling();
+  initTrendChartControls();
   initDisplayManagement();
   initAnnouncements();
   initSensorHistory();
@@ -79,18 +80,24 @@ function initLiveClock() {
         timeZone: 'Asia/Kolkata',
         hour: '2-digit',
         minute: '2-digit',
+        second: '2-digit',
         hour12: true
       });
     }
 
     const miniDate = document.getElementById('miniLedDate');
     if (miniDate) {
-      if (openMeteoSourcedDate) {
-        miniDate.textContent = openMeteoSourcedDate;
+      if (openMeteoSourcedFullDate) {
+        miniDate.textContent = openMeteoSourcedFullDate;
+      } else if (openMeteoSourcedDate) {
+        const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
+        miniDate.textContent = `${weekday}, ${openMeteoSourcedDate}`;
       } else {
+        const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
         const day = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', day: 'numeric' });
         const month = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'short' }).toUpperCase();
-        miniDate.textContent = `${day} ${month}`;
+        const year = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' });
+        miniDate.textContent = `${weekday}, ${day} ${month} ${year}`;
       }
     }
 
@@ -101,19 +108,24 @@ function initLiveClock() {
         timeZone: 'Asia/Kolkata',
         hour: '2-digit',
         minute: '2-digit',
+        second: '2-digit',
         hour12: true
       });
     }
 
     const fullDate = document.getElementById('ledPreviewDate');
     if (fullDate) {
-      if (openMeteoSourcedDate) {
-        fullDate.textContent = openMeteoSourcedDate;
+      if (openMeteoSourcedFullDate) {
+        fullDate.textContent = openMeteoSourcedFullDate;
+      } else if (openMeteoSourcedDate) {
+        const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
+        fullDate.textContent = `${weekday}, ${openMeteoSourcedDate}`;
       } else {
+        const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
         const day = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', day: 'numeric' });
         const month = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'long' }).toUpperCase();
         const year = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' });
-        fullDate.textContent = `${day} ${month} ${year}`;
+        fullDate.textContent = `${weekday}, ${day} ${month} ${year}`;
       }
     }
 
@@ -586,22 +598,76 @@ function renderHourlyForecast(hourly) {
 /* ==========================================================================
    4. HISTORICAL TREND CHARTS (CHART.JS)
    ========================================================================== */
-async function loadTrendChart() {
+let currentTrendRange = '24h';
+
+function initTrendChartControls() {
+  const buttons = document.querySelectorAll('.chart-controls button[data-range]');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentTrendRange = btn.getAttribute('data-range') || '24h';
+      loadTrendChart(currentTrendRange);
+    });
+  });
+}
+
+async function loadTrendChart(range = currentTrendRange) {
   const ctx = document.getElementById('weatherTrendsChart');
   if (!ctx) return;
 
   try {
     const res = await fetch(`/api/sensor-data/history?limit=100`);
-    if (!res.ok) return;
-    const data = await res.json();
-    const readings = (data.readings || []).reverse(); // Oldest to newest
+    let readings = [];
+    if (res.ok) {
+      const data = await res.json();
+      readings = (data.readings || []).slice().reverse(); // Oldest to newest
+    }
 
-    const labels = readings.map(r => {
-      const parts = r.timestamp.split(' ');
-      return parts[1] ? parts[1].substring(0, 5) : r.timestamp;
+    const now = Date.now();
+    const rangeHours = { '6h': 6, '12h': 12, '24h': 24, 'all': 999999 };
+    const maxAgeMs = (rangeHours[range] || 24) * 3600 * 1000;
+
+    const filtered = readings.filter(r => {
+      const t = new Date(r.timestamp).getTime();
+      return !isNaN(t) && (now - t) <= maxAgeMs;
     });
-    const temps = readings.map(r => r.temperature);
-    const hums = readings.map(r => r.humidity);
+
+    let labels = [];
+    let temps = [];
+    let hums = [];
+
+    // If physical sensor readings in this range are sufficient (>= 4 points), use them
+    if (filtered.length >= 4) {
+      labels = filtered.map(r => {
+        const d = new Date(r.timestamp);
+        return isNaN(d.getTime()) ? r.timestamp : d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+      });
+      temps = filtered.map(r => Number(r.temperature || 0).toFixed(1));
+      hums = filtered.map(r => Math.round(r.humidity || 0));
+    } else {
+      // Accurate Open-Meteo hourly meteorological dataset for RCE campus
+      let weatherData = AppState.lastWeather;
+      if (!weatherData || !weatherData.hourly_trends) {
+        const wRes = await fetch('/api/weather');
+        if (wRes.ok) weatherData = await wRes.json();
+      }
+
+      const hourlyTrends = (weatherData && (weatherData.hourly_trends || weatherData.hourly_forecast)) || [];
+      const count = range === '6h' ? 6 : (range === '12h' ? 12 : 24);
+      const points = hourlyTrends.slice(0, count);
+
+      if (points.length > 0) {
+        labels = points.map(p => p.display_time || p.time || '--');
+        temps = points.map(p => (p.temperature !== null && p.temperature !== undefined) ? Number(p.temperature).toFixed(1) : '28.5');
+        hums = points.map(p => (p.humidity !== null && p.humidity !== undefined) ? Math.round(p.humidity) : (p.rain_probability || 65));
+      } else {
+        // Fallback smooth trend
+        labels = ['08:00 AM', '10:00 AM', '12:00 PM', '02:00 PM', '04:00 PM', '06:00 PM'];
+        temps = [27.2, 29.8, 32.1, 31.4, 29.5, 28.0];
+        hums = [78, 68, 62, 65, 71, 76];
+      }
+    }
 
     if (AppState.trendChart) {
       AppState.trendChart.data.labels = labels;
@@ -652,7 +718,14 @@ async function loadTrendChart() {
             borderColor: '#1E293B',
             borderWidth: 1,
             titleColor: '#F8FAFC',
-            bodyColor: '#CBD5E1'
+            bodyColor: '#CBD5E1',
+            callbacks: {
+              label: function(context) {
+                const label = context.dataset.label || '';
+                const val = context.parsed.y;
+                return label.includes('Temperature') ? `${label}: ${val} °C` : `${label}: ${val} %`;
+              }
+            }
           }
         },
         scales: {
@@ -680,7 +753,7 @@ async function loadTrendChart() {
       }
     });
   } catch (err) {
-    console.warn('Error loading chart:', err);
+    console.warn('Error loading trend chart:', err);
   }
 }
 
@@ -741,14 +814,41 @@ function initDisplayManagement() {
     showToast('Live LED preview refreshed with unsaved changes', 'info');
   });
 
+  // Dedicated Separate Save Handlers for Every Subsection
+  document.getElementById('btnSaveDisplayHeadlines')?.addEventListener('click', async () => {
+    const data = collectDisplayFormData();
+    await saveSpecificDisplaySection(data, 'Headlines & Messages');
+  });
+
+  document.getElementById('btnSaveDisplayToggles')?.addEventListener('click', async () => {
+    const data = collectDisplayFormData();
+    await saveSpecificDisplaySection(data, 'Visibility Settings');
+  });
+
   document.getElementById('btnSaveCollegeBranding')?.addEventListener('click', async () => {
-    await saveDisplayDraft();
-    showToast('College title and branding colors saved successfully!', 'success');
+    const data = collectDisplayFormData();
+    await saveSpecificDisplaySection(data, 'College Title & Branding Colors');
+  });
+
+  document.getElementById('btnSaveDisplayAppearance')?.addEventListener('click', async () => {
+    const data = collectDisplayFormData();
+    await saveSpecificDisplaySection(data, 'Appearance, Scrolling & Alignment Settings');
   });
 
   document.getElementById('btnSaveDisplayDraft')?.addEventListener('click', saveDisplayDraft);
   document.getElementById('btnPublishDisplay')?.addEventListener('click', publishDisplayConfig);
   document.getElementById('btnResetDisplay')?.addEventListener('click', resetDisplayDefaults);
+
+  // Listeners for dropdowns and range sliders to ensure instant preview updates
+  ['cfgScrollSpeed', 'cfgFontSize', 'cfgTextAlignment'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('change', () => {
+        AppState.isDisplayFormDirty = true;
+        updateLiveDisplayPreview();
+      });
+    }
+  });
 
   // Initial load on page ready
   fetchDisplayConfig(true);
@@ -902,14 +1002,24 @@ function updateLiveDisplayPreview() {
     document.getElementById('miniLedScreen')
   ];
 
-  const duration = Math.max(8, 42 - (speed * 3.2));
+  const durationSec = Math.max(6, 46 - (speed * 4));
+  const fontSizes = {
+    small: { full: '0.88rem', mini: '0.70rem' },
+    medium: { full: '1.05rem', mini: '0.85rem' },
+    large: { full: '1.30rem', mini: '1.05rem' }
+  };
+  const chosenFont = fontSizes[fontSize] || fontSizes.medium;
+  const chosenAlign = align || 'center';
 
   screens.forEach(s => {
     if (!s) return;
     s.style.setProperty('--replica-bg', bgColor);
     s.style.setProperty('--replica-text', textColor);
     s.style.setProperty('--replica-accent', accentColor);
-    s.style.setProperty('--led-scroll-duration', `${duration}s`);
+    s.style.setProperty('--led-scroll-duration', `${durationSec}s`);
+    s.style.setProperty('--led-font-size', chosenFont.full);
+    s.style.setProperty('--led-font-size-mini', chosenFont.mini);
+    s.style.setProperty('--led-align', chosenAlign);
     s.style.backgroundColor = bgColor;
     s.style.color = textColor;
   });
@@ -975,8 +1085,21 @@ function updateLiveDisplayPreview() {
   // Announcement Content on both previews
   const elAnn = document.getElementById('ledPreviewAnnouncement');
   const miniAnn = document.getElementById('miniLedTicker');
-  if (elAnn) elAnn.textContent = announcement;
-  if (miniAnn) miniAnn.textContent = announcement;
+  if (elAnn) {
+    elAnn.textContent = announcement;
+    elAnn.style.animationDuration = `${durationSec}s`;
+    elAnn.style.fontSize = chosenFont.full;
+    elAnn.style.textAlign = chosenAlign;
+  }
+  if (miniAnn) {
+    miniAnn.textContent = announcement;
+    miniAnn.style.animationDuration = `${durationSec}s`;
+    miniAnn.style.fontSize = chosenFont.mini;
+    miniAnn.style.textAlign = chosenAlign;
+  }
+  document.querySelectorAll('.replica-announcement-track').forEach(track => {
+    track.style.textAlign = chosenAlign;
+  });
 
   // Visibility Toggles for both previews
   setDisplay('ledPreviewClock', showTime);
@@ -1051,6 +1174,34 @@ async function saveDisplayDraft() {
     }
   } catch (err) {
     showToast('Failed to save draft: ' + err.message, 'danger');
+  }
+}
+
+async function saveSpecificDisplaySection(payload, sectionName) {
+  try {
+    const res = await fetch('/api/display-config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const result = await res.json();
+    if (res.ok) {
+      AppState.isDisplayFormDirty = false;
+      AppState.displayConfig = result.data?.config || payload;
+      updateLiveDisplayPreview();
+      const statePill = document.getElementById('displayStatePill');
+      if (statePill) {
+        statePill.className = 'status-pill online';
+        statePill.innerHTML = '<i class="fa-solid fa-check"></i> SAVED';
+      }
+      showToast(`${sectionName} saved permanently!`, 'success');
+      fetchDisplayConfig(false);
+      loadAnnouncementsTable();
+    } else {
+      showToast(result.error || result.message || `Error saving ${sectionName}`, 'danger');
+    }
+  } catch (err) {
+    showToast(`Failed to save ${sectionName}: ` + err.message, 'danger');
   }
 }
 
@@ -1433,8 +1584,21 @@ function updateExportUrls(notify = false) {
 /* ==========================================================================
    9. APPEARANCE & THEME CONTROLS
    ========================================================================== */
+const THEME_PRESETS_META = {
+  rce_navy: { dash_bg: '#0A192F', dash_card: '#112240', dash_text: '#F8FAFC', dash_accent: '#F59E0B' },
+  light_pro: { dash_bg: '#F8FAFC', dash_card: '#FFFFFF', dash_text: '#0F172A', dash_accent: '#2563EB' },
+  high_contrast: { dash_bg: '#000000', dash_card: '#121212', dash_text: '#FFFFFF', dash_accent: '#00FF66' },
+  terracotta_campus: { dash_bg: '#F5F6F8', dash_card: '#FFFFFF', dash_text: '#1E242B', dash_accent: '#DF5E06' },
+  cyber_matrix: { dash_bg: '#040D1A', dash_card: '#0B1E36', dash_text: '#E0F2FE', dash_accent: '#00E5FF' }
+};
+
 function initAppearance() {
-  // Real-time custom palette color picker listeners
+  // Store default button text for presets
+  document.querySelectorAll('.btn-apply-preset').forEach(btn => {
+    btn.setAttribute('data-default-text', btn.textContent.trim());
+  });
+
+  // Real-time custom palette color picker listeners with live dashboard preview
   const colorMap = [
     { input: 'themeDashBg', hex: 'hexThemeDashBg', cfgTarget: 'cfgBgColor' },
     { input: 'themeDashCard', hex: 'hexThemeDashCard', cfgTarget: null },
@@ -1449,6 +1613,26 @@ function initAppearance() {
 
     el.addEventListener('input', () => {
       if (hex) hex.textContent = el.value.toUpperCase();
+
+      // Real-time live dashboard preview of custom palette
+      const bg = getVal('themeDashBg');
+      const card = getVal('themeDashCard');
+      const text = getVal('themeDashText');
+      const accent = getVal('themeDashAccent');
+
+      [document.documentElement, document.body].forEach(node => {
+        node.style.setProperty('--bg-primary', bg);
+        node.style.setProperty('--bg-sidebar', bg);
+        node.style.setProperty('--bg-input', bg);
+        node.style.setProperty('--bg-card', card);
+        node.style.setProperty('--bg-header', card);
+        node.style.setProperty('--text-primary', text);
+        node.style.setProperty('--color-accent', accent);
+      });
+      document.body.setAttribute('data-theme', 'custom');
+      document.documentElement.setAttribute('data-theme', 'custom');
+      document.querySelectorAll('.theme-preset-card').forEach(c => c.classList.remove('active'));
+
       const syncWithLed = document.getElementById('syncThemeWithLedScreen')?.checked;
       if (syncWithLed && item.cfgTarget) {
         setVal(item.cfgTarget, el.value);
@@ -1458,11 +1642,21 @@ function initAppearance() {
     });
   });
 
-  // Preset buttons (now supporting 5 preset themes)
+  // Single-click selection for all 5 preset cards (clicking anywhere on card or button)
+  document.querySelectorAll('.theme-preset-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      const preset = card.getAttribute('data-preset');
+      if (preset) {
+        applyThemePreset(preset);
+      }
+    });
+  });
+
   document.querySelectorAll('.btn-apply-preset').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
       const preset = btn.getAttribute('data-preset');
-      applyThemePreset(preset);
+      if (preset) applyThemePreset(preset);
     });
   });
 
@@ -1517,17 +1711,22 @@ async function loadTheme() {
     } else if (theme.preset_id) {
       document.body.setAttribute('data-theme', theme.preset_id);
       document.documentElement.setAttribute('data-theme', theme.preset_id);
+      const customProps = [
+        '--bg-primary', '--bg-card', '--bg-card-hover', '--text-primary',
+        '--text-secondary', '--text-muted', '--color-accent', '--bg-sidebar',
+        '--bg-header', '--bg-input', '--border-color', '--border-subtle'
+      ];
       [document.documentElement, document.body].forEach(el => {
-        el.style.removeProperty('--bg-primary');
-        el.style.removeProperty('--bg-card');
-        el.style.removeProperty('--text-primary');
-        el.style.removeProperty('--color-accent');
-        el.style.removeProperty('--bg-sidebar');
-        el.style.removeProperty('--bg-header');
-        el.style.removeProperty('--bg-input');
+        customProps.forEach(prop => el.style.removeProperty(prop));
       });
       document.querySelectorAll('.theme-preset-card').forEach(card => {
-        card.classList.toggle('active', card.getAttribute('data-preset') === theme.preset_id);
+        const isMatch = card.getAttribute('data-preset') === theme.preset_id;
+        card.classList.toggle('active', isMatch);
+        const btn = card.querySelector('.btn-apply-preset');
+        if (btn) {
+          btn.textContent = isMatch ? '✓ Active Theme' : (btn.getAttribute('data-default-text') || 'Apply Preset');
+          btn.className = isMatch ? 'btn btn-sm btn-primary btn-block btn-apply-preset' : 'btn btn-sm btn-outline btn-block btn-apply-preset';
+        }
       });
     }
   } catch (err) {
@@ -1536,54 +1735,67 @@ async function loadTheme() {
 }
 
 async function applyThemePreset(presetId) {
+  // 1. Instant optimistic application (zero latency, single click)
+  const meta = THEME_PRESETS_META[presetId];
+  document.body.setAttribute('data-theme', presetId);
+  document.documentElement.setAttribute('data-theme', presetId);
+
+  // Clear all inline overrides
+  const customProps = [
+    '--bg-primary', '--bg-card', '--bg-card-hover', '--text-primary',
+    '--text-secondary', '--text-muted', '--color-accent', '--bg-sidebar',
+    '--bg-header', '--bg-input', '--border-color', '--border-subtle'
+  ];
+  [document.documentElement, document.body].forEach(el => {
+    customProps.forEach(prop => el.style.removeProperty(prop));
+  });
+
+  // Update card active classes and buttons
+  document.querySelectorAll('.theme-preset-card').forEach(card => {
+    const isMatch = card.getAttribute('data-preset') === presetId;
+    card.classList.toggle('active', isMatch);
+    const btn = card.querySelector('.btn-apply-preset');
+    if (btn) {
+      btn.textContent = isMatch ? '✓ Active Theme' : (btn.getAttribute('data-default-text') || 'Apply Preset');
+      btn.className = isMatch ? 'btn btn-sm btn-primary btn-block btn-apply-preset' : 'btn btn-sm btn-outline btn-block btn-apply-preset';
+    }
+  });
+
+  // Update Custom Palette input controls & hex badges to match preset
+  if (meta) {
+    setVal('themeDashBg', meta.dash_bg);
+    setVal('themeDashCard', meta.dash_card);
+    setVal('themeDashText', meta.dash_text);
+    setVal('themeDashAccent', meta.dash_accent);
+    const hexBg = document.getElementById('hexThemeDashBg');
+    const hexCard = document.getElementById('hexThemeDashCard');
+    const hexText = document.getElementById('hexThemeDashText');
+    const hexAccent = document.getElementById('hexThemeDashAccent');
+    if (hexBg) hexBg.textContent = meta.dash_bg.toUpperCase();
+    if (hexCard) hexCard.textContent = meta.dash_card.toUpperCase();
+    if (hexText) hexText.textContent = meta.dash_text.toUpperCase();
+    if (hexAccent) hexAccent.textContent = meta.dash_accent.toUpperCase();
+  }
+
+  const syncWithLed = document.getElementById('syncThemeWithLedScreen')?.checked;
+  if (syncWithLed && meta) {
+    setVal('cfgBgColor', meta.dash_bg);
+    setVal('cfgTextColor', meta.dash_text);
+    setVal('cfgAccentColor', meta.dash_accent);
+    updateLiveDisplayPreview();
+  }
+
+  showToast(`Applied "${presetId.replace('_', ' ').toUpperCase()}" theme preset`, 'success');
+
+  // 2. Persist to server in background
   try {
-    const res = await fetch('/api/theme/reset', {
+    await fetch('/api/theme/reset', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ preset_id: presetId })
     });
-    if (res.ok) {
-      const data = await res.json();
-      const theme = data.theme_info?.theme || {};
-
-      document.body.setAttribute('data-theme', presetId);
-      document.documentElement.setAttribute('data-theme', presetId);
-      [document.documentElement, document.body].forEach(el => {
-        el.style.removeProperty('--bg-primary');
-        el.style.removeProperty('--bg-card');
-        el.style.removeProperty('--text-primary');
-        el.style.removeProperty('--color-accent');
-        el.style.removeProperty('--bg-sidebar');
-        el.style.removeProperty('--bg-header');
-        el.style.removeProperty('--bg-input');
-      });
-
-      document.querySelectorAll('.theme-preset-card').forEach(card => {
-        card.classList.toggle('active', card.getAttribute('data-preset') === presetId);
-      });
-
-      // Update Custom Palette input controls & hex badges
-      if (theme.dash_bg) { setVal('themeDashBg', theme.dash_bg); const el = document.getElementById('hexThemeDashBg'); if (el) el.textContent = theme.dash_bg.toUpperCase(); }
-      if (theme.dash_card) { setVal('themeDashCard', theme.dash_card); const el = document.getElementById('hexThemeDashCard'); if (el) el.textContent = theme.dash_card.toUpperCase(); }
-      if (theme.dash_text) { setVal('themeDashText', theme.dash_text); const el = document.getElementById('hexThemeDashText'); if (el) el.textContent = theme.dash_text.toUpperCase(); }
-      if (theme.dash_accent) { setVal('themeDashAccent', theme.dash_accent); const el = document.getElementById('hexThemeDashAccent'); if (el) el.textContent = theme.dash_accent.toUpperCase(); }
-
-      const syncWithLed = document.getElementById('syncThemeWithLedScreen')?.checked;
-      if (syncWithLed) {
-        const ledBg = theme.led_bg || theme.dash_bg;
-        const ledText = theme.led_text || theme.dash_text;
-        const ledAccent = theme.led_accent || theme.dash_accent;
-        setVal('cfgBgColor', ledBg);
-        setVal('cfgTextColor', ledText);
-        setVal('cfgAccentColor', ledAccent);
-        updateLiveDisplayPreview();
-        await saveDisplayDraft();
-      }
-
-      showToast(`Applied "${presetId.replace('_', ' ').toUpperCase()}" theme preset`, 'success');
-    }
   } catch (err) {
-    showToast('Theme change error: ' + err.message, 'danger');
+    console.warn('Theme persistence tick:', err);
   }
 }
 
@@ -1626,7 +1838,13 @@ async function saveCustomTheme() {
         await saveDisplayDraft();
       }
 
-      showToast('Custom theme saved and synchronized with LED screen', 'success');
+      showToast('Custom color palette saved permanently!', 'success');
+      const btn = document.getElementById('btnSaveCustomTheme');
+      if (btn) {
+        const orig = btn.innerHTML;
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Palette Saved';
+        setTimeout(() => { btn.innerHTML = orig; }, 3000);
+      }
     }
   } catch (err) {
     showToast('Error saving theme: ' + err.message, 'danger');

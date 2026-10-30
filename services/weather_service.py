@@ -87,7 +87,7 @@ class WeatherService:
                 "latitude": self.latitude,
                 "longitude": self.longitude,
                 "current": "temperature_2m,relative_humidity_2m,precipitation,rain,weather_code,surface_pressure,cloud_cover",
-                "hourly": "precipitation_probability,temperature_2m,weather_code,cloud_cover",
+                "hourly": "precipitation_probability,temperature_2m,relative_humidity_2m,weather_code,cloud_cover",
                 "timezone": self.timezone,
                 "forecast_days": 2
             }
@@ -204,6 +204,7 @@ class WeatherService:
         hourly_times = hourly.get("time", [])
         hourly_probs = hourly.get("precipitation_probability", [])
         hourly_temps = hourly.get("temperature_2m", [])
+        hourly_hums = hourly.get("relative_humidity_2m", [])
         hourly_codes = hourly.get("weather_code", [])
         hourly_rain_mm = hourly.get("rain", [])
         
@@ -257,9 +258,27 @@ class WeatherService:
                 "display_time": display_time,
                 "rain_probability": hourly_probs[i] if i < len(hourly_probs) else 0,
                 "temperature": hourly_temps[i] if i < len(hourly_temps) else None,
+                "humidity": hourly_hums[i] if i < len(hourly_hums) else None,
                 "weather_code": h_code,
                 "description": h_info["description"],
                 "icon": h_info["icon"]
+            })
+
+        # Build 24-hour meteorological trends for Campus Meteorological Trends chart
+        hourly_trends = []
+        trend_start = max(0, (matched_idx if matched_idx >= 0 else 0) - 6)
+        for i in range(trend_start, min(trend_start + 24, len(hourly_times))):
+            try:
+                dt_obj = datetime.fromisoformat(hourly_times[i])
+                disp = dt_obj.strftime("%I:%M %p")
+            except Exception:
+                disp = hourly_times[i]
+            hourly_trends.append({
+                "timestamp": hourly_times[i],
+                "display_time": disp,
+                "temperature": hourly_temps[i] if i < len(hourly_temps) else None,
+                "humidity": hourly_hums[i] if i < len(hourly_hums) else None,
+                "rain_probability": hourly_probs[i] if i < len(hourly_probs) else 0
             })
             
         # Extract atmospheric surface pressure and cloud cover
@@ -337,7 +356,8 @@ class WeatherService:
             },
             "last_updated": time.time(),
             "last_updated_formatted": formatted_now,
-            "hourly_forecast": hourly_list
+            "hourly_forecast": hourly_list,
+            "hourly_trends": hourly_trends
         }
 
 

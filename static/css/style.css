@@ -56,6 +56,24 @@
 /* -------------------------------------------------------------------------- */
 /* THEME PRESET OVERRIDES                                                     */
 /* -------------------------------------------------------------------------- */
+body[data-theme="rce_navy"] {
+  --bg-primary: #0A192F;
+  --bg-card: #112240;
+  --bg-card-hover: #172A45;
+  --bg-sidebar: #07101E;
+  --bg-header: #0B1A30;
+  --bg-input: #0D1E38;
+  --border-color: #233554;
+  --border-subtle: #1D2D50;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #8892B0;
+  --color-accent: #F59E0B;
+  --color-accent-hover: #D97706;
+  --color-accent-glow: rgba(245, 158, 11, 0.25);
+  --shadow-card: 0 4px 20px -2px rgba(0, 0, 0, 0.4);
+}
+
 body[data-theme="light_pro"] {
   --bg-primary: #F1F5F9;
   --bg-card: #FFFFFF;
@@ -1671,6 +1689,13 @@ input:checked + .slider:before { transform: translateX(20px); }
   padding: 1.4rem;
   border: 2px solid var(--border-color);
   transition: all var(--transition-fast);
+  cursor: pointer;
+  user-select: none;
+}
+
+.theme-preset-card:hover {
+  border-color: var(--color-accent);
+  transform: translateY(-2px);
 }
 
 .theme-preset-card.active {
@@ -2015,6 +2040,7 @@ pre {
   color: var(--replica-text-sub, #7A8594);
   letter-spacing: 0.8px;
   text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .replica-time {
@@ -2023,6 +2049,8 @@ pre {
   color: var(--replica-accent, #D9531E);
   line-height: 1.1;
   margin-top: 2px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .replica-time-tz {
@@ -2214,11 +2242,12 @@ pre {
 .replica-announcement-content {
   display: inline-block;
   white-space: nowrap;
-  font-size: 1.05rem;
+  font-size: var(--led-font-size, 1.05rem);
   font-weight: 700;
   color: var(--replica-text, #1E242B);
   letter-spacing: 0.3px;
-  animation: announcementScroll 24s linear infinite;
+  animation: announcementScroll var(--led-scroll-duration, 24s) linear infinite;
+  text-align: var(--led-align, center);
 }
 
 /* Proportional styling for mini replica on Overview tab */
@@ -2303,7 +2332,10 @@ pre {
   padding: 1px 6px;
 }
 .mini-replica-board .replica-announcement-content {
-  font-size: 0.85rem;
+  font-size: var(--led-font-size-mini, 0.85rem);
+  animation: announcementScroll var(--led-scroll-duration, 24s) linear infinite;
+  text-align: var(--led-align, center);
+}
 }
 
 @media (max-width: 900px) {

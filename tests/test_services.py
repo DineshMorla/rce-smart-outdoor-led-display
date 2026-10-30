@@ -76,6 +76,7 @@ class TestServices(unittest.TestCase):
                 "time": ["2026-10-27T14:00", "2026-10-27T15:00"],
                 "precipitation_probability": [10, 15],
                 "temperature_2m": [31.0, 31.5],
+                "relative_humidity_2m": [62.0, 60.0],
                 "weather_code": [1, 1],
                 "cloud_cover": [20, 25]
             }
@@ -334,6 +335,41 @@ class TestServices(unittest.TestCase):
         self.assertIn("Timestamp_IST", content)
         self.assertIn("32.1", content)
         self.assertIn("physical_sensor", content)
+
+    def test_display_service_scroll_font_and_separate_sections(self):
+        # 1. Save scroll speed, font size, and text alignment
+        self.display_service.save_draft({
+            "scroll_speed": 8,
+            "font_size": "large",
+            "text_alignment": "left"
+        })
+        cfg = self.display_service.get_config()["config"]
+        self.assertEqual(cfg["scroll_speed"], 8)
+        self.assertEqual(cfg["font_size"], "large")
+        self.assertEqual(cfg["text_alignment"], "left")
+
+        # 2. Save separate visibility section without overwriting scroll speed
+        self.display_service.save_draft({
+            "show_datetime": True,
+            "show_temperature": False,
+            "show_humidity": True
+        })
+        cfg2 = self.display_service.get_config()["config"]
+        self.assertEqual(cfg2["scroll_speed"], 8)
+        self.assertEqual(cfg2["font_size"], "large")
+        self.assertFalse(cfg2["show_temperature"])
+        self.assertTrue(cfg2["show_humidity"])
+
+        # 3. Save separate headlines section without overwriting visibility or scroll
+        self.display_service.save_draft({
+            "main_title": "CAMPUS PLACEMENT DRIVE 2026",
+            "secondary_message": "Report at Main Auditorium by 9:00 AM"
+        })
+        cfg3 = self.display_service.get_config()["config"]
+        self.assertEqual(cfg3["main_title"], "CAMPUS PLACEMENT DRIVE 2026")
+        self.assertEqual(cfg3["secondary_message"], "Report at Main Auditorium by 9:00 AM")
+        self.assertEqual(cfg3["scroll_speed"], 8)
+        self.assertFalse(cfg3["show_temperature"])
 
 
 if __name__ == "__main__":

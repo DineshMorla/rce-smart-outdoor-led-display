@@ -75,13 +75,6 @@
               <span>LED Screen Management</span>
             </a>
           </li>
-          <li class="nav-item">
-            <a href="#announcements" class="nav-link" data-section="announcements">
-              <i class="fa-solid fa-bullhorn nav-icon"></i>
-              <span>Announcements</span>
-              <span class="nav-badge count" id="announcementCountBadge">3</span>
-            </a>
-          </li>
         </ul>
 
         <div class="nav-section-label">DATA & HARDWARE</div>
@@ -848,6 +841,17 @@
                   <textarea id="cfgAnnouncementText" class="form-control" rows="2" maxlength="300">Admissions Open for B.Tech / M.Tech / MBA | NAAC 'A' Grade Accredited Campus</textarea>
                 </div>
 
+                <div class="form-row mb-3">
+                  <div class="col-12" style="display: flex; gap: 0.8rem; align-items: center; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--border-color);">
+                    <button type="button" class="btn btn-primary" id="btnSaveDisplayHeadlines">
+                      <i class="fa-solid fa-floppy-disk"></i> Save Headlines & Messages
+                    </button>
+                    <span class="text-muted" style="font-size: 0.85rem;" id="statusSaveHeadlines">
+                      <i class="fa-solid fa-circle-check text-success"></i> Saves college title, notices, and announcements permanently.
+                    </span>
+                  </div>
+                </div>
+
                 <div class="form-divider">Visibility Toggles</div>
 
                 <div class="toggles-grid">
@@ -875,6 +879,17 @@
                     <input type="checkbox" id="cfgShowAnnouncement" checked>
                     <span>Scrolling Announcement</span>
                   </label>
+                </div>
+
+                <div class="form-row mb-3 mt-2">
+                  <div class="col-12" style="display: flex; gap: 0.8rem; align-items: center; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--border-color);">
+                    <button type="button" class="btn btn-primary" id="btnSaveDisplayToggles">
+                      <i class="fa-solid fa-floppy-disk"></i> Save Visibility Settings
+                    </button>
+                    <span class="text-muted" style="font-size: 0.85rem;" id="statusSaveToggles">
+                      <i class="fa-solid fa-circle-check text-success"></i> Saves module visibility and panel display states permanently.
+                    </span>
+                  </div>
                 </div>
 
                 <div class="form-divider"><i class="fa-solid fa-building-columns"></i> College Title & Logo Appearance (Dedicated Branding Column)</div>
@@ -932,7 +947,7 @@
                     <button type="button" class="btn btn-primary" id="btnSaveCollegeBranding">
                       <i class="fa-solid fa-floppy-disk"></i> Save College Colors
                     </button>
-                    <span class="text-muted" style="font-size: 0.85rem;">
+                    <span class="text-muted" style="font-size: 0.85rem;" id="statusSaveCollegeBranding">
                       <i class="fa-solid fa-circle-check text-success"></i> Dedicated custom branding colors persist across displays and reloads.
                     </span>
                   </div>
@@ -987,13 +1002,21 @@
                   </div>
                 </div>
 
+                <div class="form-row mb-3 mt-2">
+                  <div class="col-12" style="display: flex; gap: 0.8rem; align-items: center; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--border-color);">
+                    <button type="button" class="btn btn-primary" id="btnSaveDisplayAppearance">
+                      <i class="fa-solid fa-floppy-disk"></i> Save Appearance & Scrolling
+                    </button>
+                    <span class="text-muted" style="font-size: 0.85rem;" id="statusSaveAppearance">
+                      <i class="fa-solid fa-circle-check text-success"></i> Saves colors, scroll speed, font size, and alignment permanently.
+                    </span>
+                  </div>
+                </div>
+
                 <!-- Action Button Toolbar -->
                 <div class="form-actions-toolbar">
                   <button type="button" class="btn btn-secondary" id="btnPreviewDisplay">
                     <i class="fa-solid fa-eye"></i> Preview Changes
-                  </button>
-                  <button type="button" class="btn btn-primary" id="btnSaveDisplayDraft">
-                    <i class="fa-solid fa-floppy-disk"></i> Save Draft
                   </button>
                   <button type="button" class="btn btn-publish" id="btnPublishDisplay">
                     <i class="fa-solid fa-paper-plane"></i> Publish to LED Board
@@ -1405,13 +1428,16 @@
                   </label>
                 </div>
 
-                <div class="form-actions-toolbar">
+                <div class="form-actions-toolbar" style="display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap;">
                   <button type="button" class="btn btn-primary" id="btnSaveCustomTheme">
-                    <i class="fa-solid fa-floppy-disk"></i> Save Theme Settings
+                    <i class="fa-solid fa-floppy-disk"></i> Save Custom Palette
                   </button>
                   <button type="button" class="btn btn-outline" id="btnResetThemeDefault">
                     <i class="fa-solid fa-arrow-rotate-left"></i> Reset to RCE Default
                   </button>
+                  <span class="text-muted" style="font-size: 0.85rem;" id="statusSaveCustomTheme">
+                    <i class="fa-solid fa-circle-check text-success"></i> Custom palette applies in real-time and saves permanently.
+                  </span>
                 </div>
               </form>
             </div>
