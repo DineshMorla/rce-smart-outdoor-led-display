@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -83,21 +83,23 @@
     .header-left {
       display: flex;
       align-items: center;
-      gap: 1.6rem;
+      gap: 0;
       flex: 1;
       border: 1.5px solid var(--college-box-border, #D0D7DE);
       border-radius: 10px;
-      padding: 0.8vh 1.4vw;
+      padding: 0;
       background-color: var(--college-box-bg, #FFFFFF);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
       transition: all 0.25s ease;
+      overflow: hidden;
     }
 
     .college-emblem-img {
-      width: 60%;
+      width: 100%;
       height: auto;
       max-height: 90px;
       object-fit: contain;
+      object-position: left center;
       filter: drop-shadow(0 2px 4px rgba(217, 83, 30, 0.15));
       flex-shrink: 0;
       display: block;

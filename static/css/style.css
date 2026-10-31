@@ -1966,22 +1966,24 @@ pre {
 .replica-header-left {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 0;
   flex: 1;
   max-width: calc(100% - 210px);
   border: 1.5px solid var(--college-box-border, #D0D7DE);
   border-radius: 8px;
-  padding: 6px 14px;
+  padding: 0;
   background-color: var(--college-box-bg, #FFFFFF);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
   transition: all 0.25s ease;
+  overflow: hidden;
 }
 
 .replica-logo-img {
-  width: 60%;
+  width: 100%;
   height: auto;
-  max-height: 80px;
+  max-height: 90px;
   object-fit: contain;
+  object-position: left center;
   filter: drop-shadow(0 2px 4px rgba(217, 83, 30, 0.15));
   flex-shrink: 0;
   display: block;
@@ -2262,15 +2264,17 @@ pre {
   margin-bottom: 0.65rem;
 }
 .mini-replica-board .replica-header-left {
-  padding: 4px 10px;
-  gap: 0.8rem;
+  padding: 0;
+  gap: 0;
   max-width: calc(100% - 150px);
+  overflow: hidden;
 }
 .mini-replica-board .replica-logo-img {
-  width: 60%;
+  width: 100%;
   height: auto;
   max-height: 55px;
   object-fit: contain;
+  object-position: left center;
 }
 .mini-replica-board .replica-college-title {
   font-size: 1.18rem;
