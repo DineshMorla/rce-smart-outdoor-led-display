@@ -8,11 +8,12 @@ import os
 import time
 import functools
 import logging
+import hashlib
 from datetime import datetime, timezone, timedelta
 from dotenv import load_dotenv
 from flask import (
     Flask, render_template, request, jsonify, session,
-    redirect, url_for, flash, send_file, Response
+    redirect, url_for, flash, send_file, Response, make_response
 )
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -40,27 +41,28 @@ app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=1)
 IS_PRODUCTION = os.getenv("FLASK_ENV") == "production" or bool(os.getenv("VERCEL"))
 
 # Session Security Configuration
-SECRET_KEY = os.getenv("SECRET_KEY")
-if not SECRET_KEY:
-    if IS_PRODUCTION:
-        import secrets 
-        logger.warning(
-            "CRITICAL SECURITY NOTICE: 'SECRET_KEY' environment variable is not configured. "
-            "Generated an ephemeral runtime key (sessions will not persist across container restarts)."
-        )
-        SECRET_KEY = secrets.token_hex(32)
-    else:
-        SECRET_KEY = os.getenv("DEV_SECRET_KEY", "dev-insecure-secret-key-for-local-testing")
+# Uses a fixed, persistent fallback so sessions never reset when reloading or when serverless containers restart
+SECRET_KEY = (
+    os.getenv("SECRET_KEY")
+    or os.getenv("DEV_SECRET_KEY")
+    or "rce-smart-outdoor-led-display-persistent-secret-key-2026-vatluru-eluru"
+)
 
 app.secret_key = SECRET_KEY
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=90)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-if IS_PRODUCTION:
-    app.config["SESSION_COOKIE_SECURE"] = True
+app.config["SESSION_COOKIE_SECURE"] = False  # Allows both localhost HTTP and Vercel HTTPS without dropping cookies
 
 # Administrative credentials loaded from environment variables with defaults
 ADMIN_USERNAME = os.getenv("ADMIN_USERNAME") or "RCE ADMIN"
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD") or "rce@123"
+
+# Persistent token cookie for zero-friction reloads
+REMEMBER_COOKIE_NAME = "rce_admin_token"
+
+def get_remember_token():
+    return hashlib.sha256(f"{ADMIN_USERNAME}:{ADMIN_PASSWORD}:{SECRET_KEY}".encode("utf-8")).hexdigest()
 
 # ESP32 sensor ingestion API key
 SENSOR_API_KEY = os.getenv("SENSOR_API_KEY")
@@ -89,6 +91,15 @@ from services.announcement_service import announcement_service
 def login_required(f):
     @functools.wraps(f)
     def decorated_function(*args, **kwargs):
+        # Auto-login via remember token if session expired or lost on reload
+        if not session.get("logged_in"):
+            token = request.cookies.get(REMEMBER_COOKIE_NAME)
+            if token and token == get_remember_token():
+                session.permanent = True
+                session["logged_in"] = True
+                session["username"] = ADMIN_USERNAME
+                session["login_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
         if not session.get("logged_in"):
             if request.path.startswith("/api/"):
                 return jsonify({
@@ -129,6 +140,15 @@ def display_screen():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     """Handles admin login for local student prototype."""
+    # Check remember cookie first for automatic sign-in
+    token = request.cookies.get(REMEMBER_COOKIE_NAME)
+    if token and token == get_remember_token():
+        session.permanent = True
+        session["logged_in"] = True
+        session["username"] = ADMIN_USERNAME
+        next_url = request.args.get("next") or url_for("dashboard")
+        return redirect(next_url)
+
     if session.get("logged_in"):
         return redirect(url_for("dashboard"))
 
@@ -137,12 +157,22 @@ def login():
         password = request.form.get("password", "")
 
         if ADMIN_PASSWORD and username.lower() == ADMIN_USERNAME.lower() and password == ADMIN_PASSWORD:
+            session.permanent = True
             session["logged_in"] = True
             session["username"] = ADMIN_USERNAME
             session["login_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             flash("Welcome to RCE Smart Display Admin Portal", "success")
             next_url = request.args.get("next") or url_for("dashboard")
-            return redirect(next_url)
+            resp = make_response(redirect(next_url))
+            # Persist 90-day remember token so reloading never asks to sign in again
+            resp.set_cookie(
+                REMEMBER_COOKIE_NAME,
+                get_remember_token(),
+                max_age=90 * 86400,
+                httponly=True,
+                samesite="Lax"
+            )
+            return resp
         else:
             flash("Invalid administrator credentials. Please try again.", "danger")
 
@@ -154,7 +184,9 @@ def logout():
     """Logs out admin and terminates session."""
     session.clear()
     flash("You have been successfully logged out.", "info")
-    return redirect(url_for("login"))
+    resp = make_response(redirect(url_for("login")))
+    resp.delete_cookie(REMEMBER_COOKIE_NAME)
+    return resp
 
 
 # ------------------------------------------------------------------------------
