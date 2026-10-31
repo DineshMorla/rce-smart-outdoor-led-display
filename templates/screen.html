@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -504,12 +504,7 @@
     <!-- 1. Header: Branding & Clock -->
     <header class="header-row">
       <div class="header-left">
-        <img src="{{ url_for('static', filename='images/rce_logo_official.jpg') }}" alt="RCE Logo" class="college-emblem-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_logo_official.jpg') }}';">
-        <div class="college-branding-text">
-          <h1 class="college-title-main" id="screenCollegeName">RAMACHANDRA</h1>
-          <div class="college-title-sub" id="screenCollegeSub">COLLEGE OF ENGINEERING</div>
-          <div class="college-autonomous-sub">A U T O N O M O U S</div>
-        </div>
+        <img src="{{ url_for('static', filename='images/rce_logo_official.jpg') }}" alt="RCE Logo" class="college-emblem-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_logo_official.jpg') }}';" style="height:72px;width:auto;max-width:320px;object-fit:contain;display:block;">
       </div>
 
       <div class="header-divider"></div>
@@ -782,8 +777,10 @@
 
           if (cfg.college_name) {
             const parts = cfg.college_name.split(' ');
-            document.getElementById('screenCollegeName').textContent = parts[0] || 'RAMACHANDRA';
-            document.getElementById('screenCollegeSub').textContent = parts.slice(1).join(' ') || 'COLLEGE OF ENGINEERING';
+            const elName = document.getElementById('screenCollegeName');
+            const elSub = document.getElementById('screenCollegeSub');
+            if (elName) elName.textContent = parts[0] || 'RAMACHANDRA';
+            if (elSub) elSub.textContent = parts.slice(1).join(' ') || 'COLLEGE OF ENGINEERING';
           }
           if (cfg.main_title) {
             document.getElementById('valAnnTopic').textContent = cfg.main_title;
