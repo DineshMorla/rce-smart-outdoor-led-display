@@ -904,13 +904,16 @@ async function fetchDisplayConfig(force = false) {
     miniBadge.textContent = data.is_published ? 'PUBLISHED' : 'DRAFT';
   }
 
-  // Hardware Status Notice
-  const noticeText = document.getElementById('ledPublishNoticeText');
-  const noticeBox = document.getElementById('ledPublishNoticeBox');
-  const deviceBadge = document.getElementById('previewDeviceStatusBadge');
-  if (noticeText && noticeBox) {
-    noticeText.textContent = data.status_notice;
-    if (deviceBadge) deviceBadge.textContent = data.status_notice;
+    // Hardware Status Notice
+    const noticeText = document.getElementById('ledPublishNoticeText');
+    const noticeBox = document.getElementById('ledPublishNoticeBox');
+    const deviceBadge = document.getElementById('previewDeviceStatusBadge');
+    if (noticeText && noticeBox) {
+      noticeText.textContent = data.status_notice;
+      if (deviceBadge) deviceBadge.textContent = data.status_notice;
+    }
+  } catch (err) {
+    console.debug('Display config fetch tick:', err);
   }
 }
 

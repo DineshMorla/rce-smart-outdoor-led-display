@@ -509,7 +509,7 @@
     <!-- 1. Header: Branding & Clock -->
     <header class="header-row">
       <div class="header-left">
-        <img src="{{ url_for('static', filename='images/rce_logo_official.png') }}" alt="RCE Logo" class="college-emblem-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_logo_official.png') }}';">
+        <img src="{{ url_for('static', filename='images/rce_logo_official.png') }}" alt="RCE Logo" class="college-emblem-img" onerror="this.onerror=null; this.src='/static/images/rce_logo_official.png';">
       </div>
 
       <div class="header-divider"></div>
@@ -530,7 +530,7 @@
         </div>
         <div class="metric-value-box">
           <span class="metric-value-digits" id="valTemp">25.1</span>
-          <span class="metric-value-unit">Ãƒâ€šÃ‚Â°C</span>
+          <span class="metric-value-unit">Ãƒâ€š°C</span>
         </div>
         <div class="metric-subtext">
           Barometer: <span id="valBarometer">1007</span> hPa
@@ -588,8 +588,8 @@
         <span class="forecast-badge"><i class="fa-solid fa-bolt"></i> 3-HOUR AI FORECAST</span>
         <span class="forecast-temp-text">
           TEMPERATURE IN 3 HOURS: 
-          <span class="forecast-temp-val" id="valForecastTemp">24.6Ãƒâ€šÃ‚Â°C</span>
-          <span class="forecast-trend-val" id="valForecastTrend">(-0.5Ãƒâ€šÃ‚Â°C trend)</span>
+          <span class="forecast-temp-val" id="valForecastTemp">24.6Ãƒâ€š°C</span>
+          <span class="forecast-trend-val" id="valForecastTrend">(-0.5Ãƒâ€š°C trend)</span>
         </span>
       </div>
       <div class="forecast-right">
@@ -755,7 +755,7 @@
           if (w.forecast_3h) {
             const f3 = w.forecast_3h;
             if (f3.temperature !== undefined) {
-              document.getElementById('valForecastTemp').textContent = `${Number(f3.temperature).toFixed(1)}Ãƒâ€šÃ‚Â°C`;
+              document.getElementById('valForecastTemp').textContent = `${Number(f3.temperature).toFixed(1)}Ãƒâ€š°C`;
             }
             if (f3.temp_trend) {
               document.getElementById('valForecastTrend').textContent = f3.temp_trend;

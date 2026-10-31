@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RCE Smart Outdoor LED Information Display Board Ã¢â‚¬â€ Admin Dashboard</title>
+  <title>RCE Smart Outdoor LED Information Display Board — Admin Dashboard</title>
   
   <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/college_logo.svg') }}">
@@ -41,7 +41,7 @@
                alt="Ramachandra College of Engineering" 
                class="brand-logo"
                id="brandLogoImg"
-               onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_logo_official.png') }}';">
+               onerror="this.onerror=null; this.src='/static/images/rce_logo_official.png';">
         </div>
         <div class="brand-text">
           <span class="brand-title">RCE DISPLAY</span>
@@ -192,7 +192,7 @@
               <span class="live-pulse-badge">
                 <span class="pulse-ring"></span>
                 <span class="pulse-dot"></span>
-                LIVE UPDATES ACTIVE
+                LIVE UPDATES °CTIVE
               </span>
             </div>
           </div>
@@ -208,7 +208,7 @@
               <div class="metric-card-body">
                 <div class="metric-value-group">
                   <span class="metric-value" id="valTemperature">--.-</span>
-                  <span class="metric-unit">Ã‚Â°C</span>
+                  <span class="metric-unit">°C</span>
                 </div>
                 <div class="metric-icon-box temp-icon">
                   <i class="fa-solid fa-temperature-three-quarters"></i>
@@ -218,7 +218,7 @@
                 <span class="status-indicator-text" id="tempStatusText">
                   <i class="fa-solid fa-clock"></i> Updated: <span id="tempUpdateTime">--:--</span>
                 </span>
-                <span class="ref-subtext" id="tempRefSubtext" title="Reference reading from Open-Meteo">Ref: --.-Ã‚Â°C</span>
+                <span class="ref-subtext" id="tempRefSubtext" title="Reference reading from Open-Meteo">Ref: --.-°C</span>
               </div>
             </div>
 
@@ -312,7 +312,7 @@
                 <div class="replica-board mini-replica-board" id="miniLedScreen">
                   <div class="replica-header">
                     <div class="replica-header-left replica-branding-box">
-                      <img src="{{ url_for('static', filename='images/rce_logo_official.png') }}" alt="RCE Logo" class="replica-logo-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_logo_official.png') }}';">
+                      <img src="{{ url_for('static', filename='images/rce_logo_official.png') }}" alt="RCE Logo" class="replica-logo-img" onerror="this.onerror=null; this.src='/static/images/rce_logo_official.png';">
                     </div>
                     <div class="replica-header-right">
                       <div class="replica-date" id="miniLedDate">TODAY</div>
@@ -325,7 +325,7 @@
                   <div class="replica-cards-grid">
                     <div class="replica-card" id="miniLedTempCell">
                       <div class="replica-icon-box"><i class="fa-solid fa-temperature-three-quarters"></i> <span class="replica-card-label">TEMP</span></div>
-                      <div class="replica-card-val" id="miniLedTemp">25.1Ã‚Â°C</div>
+                      <div class="replica-card-val" id="miniLedTemp">25.1°C</div>
                       <div class="replica-card-subval">Barometer: 1007 hPa</div>
                     </div>
                     <div class="replica-card" id="miniLedHumCell">
@@ -347,7 +347,7 @@
 
                   <div class="replica-forecast-strip" id="miniLedForecastRow">
                     <span class="replica-forecast-badge"><i class="fa-solid fa-bolt"></i> 3-HR FORECAST</span>
-                    <span class="replica-forecast-text">TEMP IN 3 HOURS: <strong id="miniLedForecastTemp">24.6Ã‚Â°C</strong></span>
+                    <span class="replica-forecast-text">TEMP IN 3 HOURS: <strong id="miniLedForecastTemp">24.6°C</strong></span>
                     <span class="replica-forecast-rain" id="miniLedForecastRain">RAIN: HIGH (72%)</span>
                   </div>
 
@@ -363,7 +363,7 @@
                       </div>
                       <div class="replica-announcement-track">
                         <div class="replica-announcement-content" id="miniLedTicker">
-                          Admissions Open for B.Tech / M.Tech / MBA | NAAC 'A' Grade Accredited Campus
+                          Admissions Open for B.Tech / M.Tech / MBA | N°C 'A' Grade Accredited Campus
                         </div>
                       </div>
                     </div>
@@ -371,7 +371,7 @@
                 </div>
                 <div class="led-hardware-status-bar">
                   <span id="miniLedHwNotice" class="text-muted">
-                    <i class="fa-solid fa-circle-info"></i> Preview only Ã¢â‚¬â€ LED device not connected
+                    <i class="fa-solid fa-circle-info"></i> Preview only — LED device not connected
                   </span>
                 </div>
               </div>
@@ -544,7 +544,7 @@
               <div class="metric-card-body">
                 <div class="metric-value-group">
                   <span class="metric-value" id="valAiForecastTemp">--.-</span>
-                  <span class="metric-unit">Ã‚Â°C</span>
+                  <span class="metric-unit">°C</span>
                 </div>
                 <div class="metric-icon-box" style="background: rgba(245, 158, 11, 0.15); color: #F59E0B;">
                   <i class="fa-solid fa-wand-magic-sparkles"></i>
@@ -577,8 +577,8 @@
                   <tbody>
                     <tr>
                       <td><strong>Ambient Temperature</strong></td>
-                      <td><span class="highlight-val" id="compPhysTemp">--.- Ã‚Â°C</span> <span class="badge" id="compPhysTempBadge">PHYSICAL</span></td>
-                      <td><span class="ref-val" id="compApiTemp">--.- Ã‚Â°C</span> <span class="badge api">REFERENCE</span></td>
+                      <td><span class="highlight-val" id="compPhysTemp">--.- °C</span> <span class="badge" id="compPhysTempBadge">PHYSICAL</span></td>
+                      <td><span class="ref-val" id="compApiTemp">--.- °C</span> <span class="badge api">REFERENCE</span></td>
                       <td id="compTempVariance">Calculating...</td>
                     </tr>
                     <tr>
@@ -636,11 +636,11 @@
                 </div>
                 <div class="coord-item">
                   <span class="coord-label">Latitude</span>
-                  <span class="coord-val" id="geoLatitude">16.7460Ã‚Â° N</span>
+                  <span class="coord-val" id="geoLatitude">16.7460° N</span>
                 </div>
                 <div class="coord-item">
                   <span class="coord-label">Longitude</span>
-                  <span class="coord-val" id="geoLongitude">81.1448Ã‚Â° E</span>
+                  <span class="coord-val" id="geoLongitude">81.1448° E</span>
                 </div>
                 <div class="coord-item">
                   <span class="coord-label">Timezone</span>
@@ -660,7 +660,7 @@
                 </div>
                 <div class="coord-item">
                   <span class="coord-label">Time Synchronization</span>
-                  <span class="coord-val"><span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid #10B981;">ACTIVE Ã¢â‚¬Â¢ OPEN-METEO SOURCE</span></span>
+                  <span class="coord-val"><span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid #10B981;">°CTIVE • OPEN-METEO SOURCE</span></span>
                 </div>
                 <div class="coord-item">
                   <span class="coord-label">Last API Synchronization</span>
@@ -695,7 +695,7 @@
                 <a href="/screen" target="_blank" class="btn btn-sm btn-publish">
                   <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Full Screen LED Board (F11)
                 </a>
-                <span class="badge" id="previewDeviceStatusBadge">Preview only Ã¢â‚¬â€ LED device not connected</span>
+                <span class="badge" id="previewDeviceStatusBadge">Preview only — LED device not connected</span>
               </div>
             </div>
             <div class="card-body">
@@ -712,7 +712,7 @@
                   <!-- Header: College Emblem, Title & Date/Time -->
                   <div class="replica-header">
                     <div class="replica-header-left replica-branding-box">
-                      <img src="{{ url_for('static', filename='images/rce_logo_official.png') }}" alt="RCE Logo" class="replica-logo-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_logo_official.png') }}';">
+                      <img src="{{ url_for('static', filename='images/rce_logo_official.png') }}" alt="RCE Logo" class="replica-logo-img" onerror="this.onerror=null; this.src='/static/images/rce_logo_official.png';">
                     </div>
                     <div class="replica-header-right">
                       <div class="replica-date" id="ledPreviewDate">17 OCTOBER 2026</div>
@@ -730,7 +730,7 @@
                         <i class="fa-solid fa-temperature-three-quarters"></i>
                         <span class="replica-card-label">TEMPERATURE</span>
                       </div>
-                      <div class="replica-card-val" id="ledValTemp">25.1Ã‚Â°C</div>
+                      <div class="replica-card-val" id="ledValTemp">25.1°C</div>
                       <div class="replica-card-subval">Barometer: <span id="ledPreviewBarometer">1007</span> hPa</div>
                     </div>
 
@@ -768,7 +768,7 @@
                   <!-- 3-Hour AI Forecast Strip -->
                   <div class="replica-forecast-strip" id="ledPreviewForecastRow">
                     <span class="replica-forecast-badge"><i class="fa-solid fa-bolt"></i> 3-HOUR AI FORECAST</span>
-                    <span class="replica-forecast-text">TEMPERATURE IN 3 HOURS: <strong id="ledPreviewForecastTemp">24.6Ã‚Â°C</strong></span>
+                    <span class="replica-forecast-text">TEMPERATURE IN 3 HOURS: <strong id="ledPreviewForecastTemp">24.6°C</strong></span>
                     <span class="replica-forecast-rain" id="ledPreviewForecastRain">HIGH (72%)</span>
                   </div>
 
@@ -785,7 +785,7 @@
                       </div>
                       <div class="replica-announcement-track">
                         <div class="replica-announcement-content" id="ledPreviewAnnouncement">
-                          Admissions Open for B.Tech / M.Tech / MBA | NAAC 'A' Grade Accredited Campus
+                          Admissions Open for B.Tech / M.Tech / MBA | N°C 'A' Grade Accredited Campus
                         </div>
                       </div>
                     </div>
@@ -798,7 +798,7 @@
               <div class="led-publish-notice-box" id="ledPublishNoticeBox">
                 <i class="fa-solid fa-circle-exclamation text-amber"></i>
                 <span id="ledPublishNoticeText">
-                  Preview mode active: Hardware adapter configured. If the physical LED sign is disconnected, dashboard will clearly show 'Preview only Ã¢â‚¬â€ LED device not connected'.
+                  Preview mode active: Hardware adapter configured. If the physical LED sign is disconnected, dashboard will clearly show 'Preview only — LED device not connected'.
                 </span>
               </div>
             </div>
@@ -816,7 +816,7 @@
                 <div class="form-row">
                   <div class="form-group col-6">
                     <label for="cfgCollegeName">College Name / Banner</label>
-                    <input type="text" id="cfgCollegeName" class="form-control" maxlength="60" value="RAMACHANDRA COLLEGE OF ENGINEERING">
+                    <input type="text" id="cfgCollegeName" class="form-control" maxlength="60" value="RAM°CHANDR°COLLEGE OF ENGINEERING">
                   </div>
                   <div class="form-group col-6">
                     <label for="cfgHeading">Display Sub-Heading</label>
@@ -837,7 +837,7 @@
 
                 <div class="form-group">
                   <label for="cfgAnnouncementText">Primary Announcement Text (Scrolling)</label>
-                  <textarea id="cfgAnnouncementText" class="form-control" rows="2" maxlength="300">Admissions Open for B.Tech / M.Tech / MBA | NAAC 'A' Grade Accredited Campus</textarea>
+                  <textarea id="cfgAnnouncementText" class="form-control" rows="2" maxlength="300">Admissions Open for B.Tech / M.Tech / MBA | N°C 'A' Grade Accredited Campus</textarea>
                 </div>
 
                 <div class="form-row mb-3">
@@ -895,7 +895,7 @@
 
                 <div class="form-row">
                   <div class="form-group col-4">
-                    <label for="cfgCollegeTitleColor">College Title Color ("RAMACHANDRA")</label>
+                    <label for="cfgCollegeTitleColor">College Title Color ("RAM°CHANDRA")</label>
                     <div class="color-picker-input">
                       <input type="color" id="cfgCollegeTitleColor" value="#DF5E06">
                       <span class="color-hex" id="hexCollegeTitleColor">#DF5E06</span>
