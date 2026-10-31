@@ -1,12 +1,12 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RAMACHANDRA COLLEGE OF ENGINEERING — Outdoor LED Display</title>
+  <title>RAMACHANDRA COLLEGE OF ENGINEERING â€” Outdoor LED Display</title>
   
   <!-- Favicon -->
-  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/rce_emblem.svg') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/rce_logo_official.jpg') }}">
 
   <!-- Google Fonts: Montserrat & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -504,7 +504,7 @@
     <!-- 1. Header: Branding & Clock -->
     <header class="header-row">
       <div class="header-left">
-        <img src="{{ url_for('static', filename='images/rce_emblem.png') }}" alt="RCE Logo" class="college-emblem-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_emblem.svg') }}';">
+        <img src="{{ url_for('static', filename='images/rce_logo_official.jpg') }}" alt="RCE Logo" class="college-emblem-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_logo_official.jpg') }}';">
         <div class="college-branding-text">
           <h1 class="college-title-main" id="screenCollegeName">RAMACHANDRA</h1>
           <div class="college-title-sub" id="screenCollegeSub">COLLEGE OF ENGINEERING</div>
@@ -530,7 +530,7 @@
         </div>
         <div class="metric-value-box">
           <span class="metric-value-digits" id="valTemp">25.1</span>
-          <span class="metric-value-unit">°C</span>
+          <span class="metric-value-unit">Â°C</span>
         </div>
         <div class="metric-subtext">
           Barometer: <span id="valBarometer">1007</span> hPa
@@ -588,8 +588,8 @@
         <span class="forecast-badge"><i class="fa-solid fa-bolt"></i> 3-HOUR AI FORECAST</span>
         <span class="forecast-temp-text">
           TEMPERATURE IN 3 HOURS: 
-          <span class="forecast-temp-val" id="valForecastTemp">24.6°C</span>
-          <span class="forecast-trend-val" id="valForecastTrend">(-0.5°C trend)</span>
+          <span class="forecast-temp-val" id="valForecastTemp">24.6Â°C</span>
+          <span class="forecast-trend-val" id="valForecastTrend">(-0.5Â°C trend)</span>
         </span>
       </div>
       <div class="forecast-right">
@@ -623,9 +623,9 @@
     <footer class="screen-footer">
       <div class="footer-left">
         <span>Time & Date: <strong style="color: var(--terracotta);">Open-Meteo Source (IST)</strong></span>
-        <span>•</span>
+        <span>â€¢</span>
         <span>Last synced: <span id="valLastUpdated">Syncing...</span></span>
-        <span>•</span>
+        <span>â€¢</span>
         <span>Mode: <span class="footer-mode-pill" id="valModeLabel">AMBIENT WEATHER FEED</span></span>
       </div>
       <div class="footer-right">
@@ -738,7 +738,7 @@
           if (w.forecast_3h) {
             const f3 = w.forecast_3h;
             if (f3.temperature !== undefined) {
-              document.getElementById('valForecastTemp').textContent = `${Number(f3.temperature).toFixed(1)}°C`;
+              document.getElementById('valForecastTemp').textContent = `${Number(f3.temperature).toFixed(1)}Â°C`;
             }
             if (f3.temp_trend) {
               document.getElementById('valForecastTrend').textContent = f3.temp_trend;
@@ -885,3 +885,4 @@
   </script>
 </body>
 </html>
+
