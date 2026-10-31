@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RCE Smart Outdoor LED Information Display Board â€” Admin Dashboard</title>
+  <title>RCE Smart Outdoor LED Information Display Board Ã¢â‚¬â€ Admin Dashboard</title>
   
   <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/college_logo.svg') }}">
@@ -208,7 +208,7 @@
               <div class="metric-card-body">
                 <div class="metric-value-group">
                   <span class="metric-value" id="valTemperature">--.-</span>
-                  <span class="metric-unit">Â°C</span>
+                  <span class="metric-unit">Ã‚Â°C</span>
                 </div>
                 <div class="metric-icon-box temp-icon">
                   <i class="fa-solid fa-temperature-three-quarters"></i>
@@ -218,7 +218,7 @@
                 <span class="status-indicator-text" id="tempStatusText">
                   <i class="fa-solid fa-clock"></i> Updated: <span id="tempUpdateTime">--:--</span>
                 </span>
-                <span class="ref-subtext" id="tempRefSubtext" title="Reference reading from Open-Meteo">Ref: --.-Â°C</span>
+                <span class="ref-subtext" id="tempRefSubtext" title="Reference reading from Open-Meteo">Ref: --.-Ã‚Â°C</span>
               </div>
             </div>
 
@@ -312,7 +312,7 @@
                 <div class="replica-board mini-replica-board" id="miniLedScreen">
                   <div class="replica-header">
                     <div class="replica-header-left replica-branding-box">
-                      <img src="{{ url_for('static', filename='images/rce_logo_official.jpg') }}" alt="RCE Logo" class="replica-logo-img" style="height:48px;width:auto;max-width:500px;object-fit:contain;display:block;" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_logo_official.jpg') }}';">
+                      <img src="{{ url_for('static', filename='images/rce_logo_official.jpg') }}" alt="RCE Logo" class="replica-logo-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_logo_official.jpg') }}';">
                     </div>
                     <div class="replica-header-right">
                       <div class="replica-date" id="miniLedDate">TODAY</div>
@@ -325,7 +325,7 @@
                   <div class="replica-cards-grid">
                     <div class="replica-card" id="miniLedTempCell">
                       <div class="replica-icon-box"><i class="fa-solid fa-temperature-three-quarters"></i> <span class="replica-card-label">TEMP</span></div>
-                      <div class="replica-card-val" id="miniLedTemp">25.1Â°C</div>
+                      <div class="replica-card-val" id="miniLedTemp">25.1Ã‚Â°C</div>
                       <div class="replica-card-subval">Barometer: 1007 hPa</div>
                     </div>
                     <div class="replica-card" id="miniLedHumCell">
@@ -347,7 +347,7 @@
 
                   <div class="replica-forecast-strip" id="miniLedForecastRow">
                     <span class="replica-forecast-badge"><i class="fa-solid fa-bolt"></i> 3-HR FORECAST</span>
-                    <span class="replica-forecast-text">TEMP IN 3 HOURS: <strong id="miniLedForecastTemp">24.6Â°C</strong></span>
+                    <span class="replica-forecast-text">TEMP IN 3 HOURS: <strong id="miniLedForecastTemp">24.6Ã‚Â°C</strong></span>
                     <span class="replica-forecast-rain" id="miniLedForecastRain">RAIN: HIGH (72%)</span>
                   </div>
 
@@ -371,7 +371,7 @@
                 </div>
                 <div class="led-hardware-status-bar">
                   <span id="miniLedHwNotice" class="text-muted">
-                    <i class="fa-solid fa-circle-info"></i> Preview only â€” LED device not connected
+                    <i class="fa-solid fa-circle-info"></i> Preview only Ã¢â‚¬â€ LED device not connected
                   </span>
                 </div>
               </div>
@@ -544,7 +544,7 @@
               <div class="metric-card-body">
                 <div class="metric-value-group">
                   <span class="metric-value" id="valAiForecastTemp">--.-</span>
-                  <span class="metric-unit">Â°C</span>
+                  <span class="metric-unit">Ã‚Â°C</span>
                 </div>
                 <div class="metric-icon-box" style="background: rgba(245, 158, 11, 0.15); color: #F59E0B;">
                   <i class="fa-solid fa-wand-magic-sparkles"></i>
@@ -577,8 +577,8 @@
                   <tbody>
                     <tr>
                       <td><strong>Ambient Temperature</strong></td>
-                      <td><span class="highlight-val" id="compPhysTemp">--.- Â°C</span> <span class="badge" id="compPhysTempBadge">PHYSICAL</span></td>
-                      <td><span class="ref-val" id="compApiTemp">--.- Â°C</span> <span class="badge api">REFERENCE</span></td>
+                      <td><span class="highlight-val" id="compPhysTemp">--.- Ã‚Â°C</span> <span class="badge" id="compPhysTempBadge">PHYSICAL</span></td>
+                      <td><span class="ref-val" id="compApiTemp">--.- Ã‚Â°C</span> <span class="badge api">REFERENCE</span></td>
                       <td id="compTempVariance">Calculating...</td>
                     </tr>
                     <tr>
@@ -636,11 +636,11 @@
                 </div>
                 <div class="coord-item">
                   <span class="coord-label">Latitude</span>
-                  <span class="coord-val" id="geoLatitude">16.7460Â° N</span>
+                  <span class="coord-val" id="geoLatitude">16.7460Ã‚Â° N</span>
                 </div>
                 <div class="coord-item">
                   <span class="coord-label">Longitude</span>
-                  <span class="coord-val" id="geoLongitude">81.1448Â° E</span>
+                  <span class="coord-val" id="geoLongitude">81.1448Ã‚Â° E</span>
                 </div>
                 <div class="coord-item">
                   <span class="coord-label">Timezone</span>
@@ -660,7 +660,7 @@
                 </div>
                 <div class="coord-item">
                   <span class="coord-label">Time Synchronization</span>
-                  <span class="coord-val"><span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid #10B981;">ACTIVE â€¢ OPEN-METEO SOURCE</span></span>
+                  <span class="coord-val"><span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid #10B981;">ACTIVE Ã¢â‚¬Â¢ OPEN-METEO SOURCE</span></span>
                 </div>
                 <div class="coord-item">
                   <span class="coord-label">Last API Synchronization</span>
@@ -695,7 +695,7 @@
                 <a href="/screen" target="_blank" class="btn btn-sm btn-publish">
                   <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Full Screen LED Board (F11)
                 </a>
-                <span class="badge" id="previewDeviceStatusBadge">Preview only â€” LED device not connected</span>
+                <span class="badge" id="previewDeviceStatusBadge">Preview only Ã¢â‚¬â€ LED device not connected</span>
               </div>
             </div>
             <div class="card-body">
@@ -712,7 +712,7 @@
                   <!-- Header: College Emblem, Title & Date/Time -->
                   <div class="replica-header">
                     <div class="replica-header-left replica-branding-box">
-                      <img src="{{ url_for('static', filename='images/rce_logo_official.jpg') }}" alt="RCE Logo" class="replica-logo-img" style="height:60px;width:auto;max-width:400px;object-fit:contain;display:block;" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_logo_official.jpg') }}';">
+                      <img src="{{ url_for('static', filename='images/rce_logo_official.jpg') }}" alt="RCE Logo" class="replica-logo-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_logo_official.jpg') }}';">
                     </div>
                     <div class="replica-header-right">
                       <div class="replica-date" id="ledPreviewDate">17 OCTOBER 2026</div>
@@ -730,7 +730,7 @@
                         <i class="fa-solid fa-temperature-three-quarters"></i>
                         <span class="replica-card-label">TEMPERATURE</span>
                       </div>
-                      <div class="replica-card-val" id="ledValTemp">25.1Â°C</div>
+                      <div class="replica-card-val" id="ledValTemp">25.1Ã‚Â°C</div>
                       <div class="replica-card-subval">Barometer: <span id="ledPreviewBarometer">1007</span> hPa</div>
                     </div>
 
@@ -768,7 +768,7 @@
                   <!-- 3-Hour AI Forecast Strip -->
                   <div class="replica-forecast-strip" id="ledPreviewForecastRow">
                     <span class="replica-forecast-badge"><i class="fa-solid fa-bolt"></i> 3-HOUR AI FORECAST</span>
-                    <span class="replica-forecast-text">TEMPERATURE IN 3 HOURS: <strong id="ledPreviewForecastTemp">24.6Â°C</strong></span>
+                    <span class="replica-forecast-text">TEMPERATURE IN 3 HOURS: <strong id="ledPreviewForecastTemp">24.6Ã‚Â°C</strong></span>
                     <span class="replica-forecast-rain" id="ledPreviewForecastRain">HIGH (72%)</span>
                   </div>
 
@@ -798,7 +798,7 @@
               <div class="led-publish-notice-box" id="ledPublishNoticeBox">
                 <i class="fa-solid fa-circle-exclamation text-amber"></i>
                 <span id="ledPublishNoticeText">
-                  Preview mode active: Hardware adapter configured. If the physical LED sign is disconnected, dashboard will clearly show 'Preview only â€” LED device not connected'.
+                  Preview mode active: Hardware adapter configured. If the physical LED sign is disconnected, dashboard will clearly show 'Preview only Ã¢â‚¬â€ LED device not connected'.
                 </span>
               </div>
             </div>
@@ -1750,5 +1750,6 @@ void loop() {
   <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 </body>
 </html>
+
 
 
