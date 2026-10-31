@@ -892,17 +892,17 @@ async function fetchDisplayConfig(force = false) {
       updateLiveDisplayPreview();
     }
 
-  // Status Badge (only update if not currently being edited by user)
-  const statePill = document.getElementById('displayStatePill');
-  const miniBadge = document.getElementById('miniPreviewStatusBadge');
-  if (statePill && !AppState.isDisplayFormDirty) {
-    statePill.className = 'status-pill ' + (data.is_published ? 'online' : 'pending');
-    statePill.textContent = data.is_published ? 'PUBLISHED' : 'DRAFT (PENDING PUBLISH)';
-  }
-  if (miniBadge) {
-    miniBadge.className = 'badge ' + (data.is_published ? 'online' : 'simulated');
-    miniBadge.textContent = data.is_published ? 'PUBLISHED' : 'DRAFT';
-  }
+    // Status Badge (only update if not currently being edited by user)
+    const statePill = document.getElementById('displayStatePill');
+    const miniBadge = document.getElementById('miniPreviewStatusBadge');
+    if (statePill && !AppState.isDisplayFormDirty) {
+      statePill.className = 'status-pill ' + (data.is_published ? 'online' : 'pending');
+      statePill.textContent = data.is_published ? 'PUBLISHED' : 'DRAFT (PENDING PUBLISH)';
+    }
+    if (miniBadge) {
+      miniBadge.className = 'badge ' + (data.is_published ? 'online' : 'simulated');
+      miniBadge.textContent = data.is_published ? 'PUBLISHED' : 'DRAFT';
+    }
 
     // Hardware Status Notice
     const noticeText = document.getElementById('ledPublishNoticeText');
