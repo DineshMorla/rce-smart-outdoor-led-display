@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -958,27 +958,38 @@
                   <div class="form-group col-3">
                     <label for="cfgBgColor">Screen Background</label>
                     <div class="color-picker-input">
-                      <input type="color" id="cfgBgColor" value="#050b14">
-                      <span class="color-hex" id="hexBgColor">#050B14</span>
+                      <input type="color" id="cfgBgColor" value="#F5F6F8">
+                      <span class="color-hex" id="hexBgColor">#F5F6F8</span>
                     </div>
                   </div>
                   <div class="form-group col-3">
                     <label for="cfgTextColor">Primary Text Color</label>
                     <div class="color-picker-input">
-                      <input type="color" id="cfgTextColor" value="#00ff66">
-                      <span class="color-hex" id="hexTextColor">#00FF66</span>
+                      <input type="color" id="cfgTextColor" value="#1E242B">
+                      <span class="color-hex" id="hexTextColor">#1E242B</span>
                     </div>
                   </div>
                   <div class="form-group col-3">
                     <label for="cfgAccentColor">Accent / Gold Color</label>
                     <div class="color-picker-input">
-                      <input type="color" id="cfgAccentColor" value="#f59e0b">
-                      <span class="color-hex" id="hexAccentColor">#F59E0B</span>
+                      <input type="color" id="cfgAccentColor" value="#D9531E">
+                      <span class="color-hex" id="hexAccentColor">#D9531E</span>
                     </div>
                   </div>
                   <div class="form-group col-3">
                     <label for="cfgScrollSpeed">Scroll Speed: <span id="valScrollSpeed">5</span></label>
                     <input type="range" id="cfgScrollSpeed" min="1" max="10" value="5" class="range-slider">
+                  </div>
+                </div>
+
+                <div class="form-row mb-3">
+                  <div class="col-12" style="display: flex; gap: 0.8rem; align-items: center; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--border-color); flex-wrap: wrap;">
+                    <button type="button" class="btn btn-primary" id="btnSaveColorsAndAppearance">
+                      <i class="fa-solid fa-floppy-disk"></i> Save Screen Colors
+                    </button>
+                    <span class="text-muted" style="font-size: 0.85rem;" id="statusSaveColorsAndAppearance">
+                      <i class="fa-solid fa-circle-check text-success"></i> Colors automatically persist on display reloads and server refreshes.
+                    </span>
                   </div>
                 </div>
 

@@ -731,11 +731,41 @@ async function loadTrendChart(range = currentTrendRange) {
 }
 
 /* ==========================================================================
-   5. LED SCREEN MANAGEMENT & LIVE PREVIEW
+   5. LED SCREEN MANAGEMENT & LIVE PREVIEW (WITH LOCALSTORAGE PERSISTENCE)
    ========================================================================== */
+const STORAGE_KEYS = {
+  DISPLAY_CONFIG: 'rce_display_config_saved_v2',
+  ACTIVE_THEME: 'rce_active_theme_saved_v2'
+};
+
+function saveDisplayToStorage(data) {
+  try {
+    if (!data) return;
+    localStorage.setItem(STORAGE_KEYS.DISPLAY_CONFIG, JSON.stringify(data));
+  } catch (e) {
+    console.debug('Display storage save error:', e);
+  }
+}
+
+function loadDisplayFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.DISPLAY_CONFIG);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function initDisplayManagement() {
   const form = document.getElementById('formDisplayConfig');
   if (!form) return;
+
+  // 1. Immediately hydrate from localStorage (0ms latency, persists on any refresh!)
+  const cachedCfg = loadDisplayFromStorage();
+  if (cachedCfg) {
+    populateDisplayForm(cachedCfg);
+    updateLiveDisplayPreview();
+  }
 
   // Real-time two-way synchronization on input without losing user typing
   const inputs = [
@@ -752,6 +782,8 @@ function initDisplayManagement() {
       el.addEventListener('input', () => {
         AppState.isDisplayFormDirty = true;
         updateLiveDisplayPreview();
+        // Immediately persist current color changes so browser refresh never resets them
+        saveDisplayToStorage(collectDisplayFormData());
         const statePill = document.getElementById('displayStatePill');
         if (statePill) {
           statePill.className = 'status-pill pending';
@@ -772,6 +804,7 @@ function initDisplayManagement() {
       el.addEventListener('change', () => {
         AppState.isDisplayFormDirty = true;
         updateLiveDisplayPreview();
+        saveDisplayToStorage(collectDisplayFormData());
         const statePill = document.getElementById('displayStatePill');
         if (statePill) {
           statePill.className = 'status-pill pending';
@@ -803,6 +836,11 @@ function initDisplayManagement() {
     await saveSpecificDisplaySection(data, 'College Title & Branding Colors');
   });
 
+  document.getElementById('btnSaveColorsAndAppearance')?.addEventListener('click', async () => {
+    const data = collectDisplayFormData();
+    await saveSpecificDisplaySection(data, 'Screen Colors');
+  });
+
   document.getElementById('btnSaveDisplayAppearance')?.addEventListener('click', async () => {
     const data = collectDisplayFormData();
     await saveSpecificDisplaySection(data, 'Appearance, Scrolling & Alignment Settings');
@@ -819,6 +857,7 @@ function initDisplayManagement() {
       el.addEventListener('change', () => {
         AppState.isDisplayFormDirty = true;
         updateLiveDisplayPreview();
+        saveDisplayToStorage(collectDisplayFormData());
       });
     }
   });
@@ -828,19 +867,30 @@ function initDisplayManagement() {
 }
 
 async function fetchDisplayConfig(force = false) {
-  const res = await fetch('/api/display-config');
-  if (!res.ok) return;
-  const data = await res.json();
-  AppState.displayConfig = data.config;
+  try {
+    const res = await fetch('/api/display-config');
+    if (!res.ok) return;
+    const data = await res.json();
+    
+    // Check if user has saved custom colors in localStorage
+    const cachedCfg = loadDisplayFromStorage();
+    let finalConfig = data.config || {};
+    
+    if (cachedCfg) {
+      // Retain user's custom colors so server defaults never wipe them out on reload
+      finalConfig = { ...finalConfig, ...cachedCfg };
+    }
+    
+    AppState.displayConfig = finalConfig;
 
-  // Protect user typing: Never overwrite form inputs if user is currently focused or has modified fields
-  const activeEl = document.activeElement;
-  const isEditing = activeEl && activeEl.closest('#formDisplayConfig');
+    // Protect user typing: Never overwrite form inputs if user is currently focused or has modified fields
+    const activeEl = document.activeElement;
+    const isEditing = activeEl && activeEl.closest('#formDisplayConfig');
 
-  if (force || (!AppState.isDisplayFormDirty && !isEditing)) {
-    populateDisplayForm(data.config);
-    updateLiveDisplayPreview();
-  }
+    if (force || (!AppState.isDisplayFormDirty && !isEditing)) {
+      populateDisplayForm(finalConfig);
+      updateLiveDisplayPreview();
+    }
 
   // Status Badge (only update if not currently being edited by user)
   const statePill = document.getElementById('displayStatePill');
@@ -1124,6 +1174,8 @@ function collectDisplayFormData() {
 
 async function saveDisplayDraft() {
   const payload = collectDisplayFormData();
+  payload._user_saved = true;
+  saveDisplayToStorage(payload);
   try {
     const res = await fetch('/api/display-config', {
       method: 'POST',
@@ -1151,6 +1203,10 @@ async function saveDisplayDraft() {
 }
 
 async function saveSpecificDisplaySection(payload, sectionName) {
+  // Always persist to localStorage immediately so it never resets on refresh
+  payload._user_saved = true;
+  saveDisplayToStorage(payload);
+
   try {
     const res = await fetch('/api/display-config', {
       method: 'POST',
@@ -1161,6 +1217,7 @@ async function saveSpecificDisplaySection(payload, sectionName) {
     if (res.ok) {
       AppState.isDisplayFormDirty = false;
       AppState.displayConfig = result.data?.config || payload;
+      saveDisplayToStorage(AppState.displayConfig);
       updateLiveDisplayPreview();
       const statePill = document.getElementById('displayStatePill');
       if (statePill) {
@@ -1168,13 +1225,32 @@ async function saveSpecificDisplaySection(payload, sectionName) {
         statePill.innerHTML = '<i class="fa-solid fa-check"></i> SAVED';
       }
       showToast(`${sectionName} saved permanently!`, 'success');
+      
+      // Update button visual feedback
+      const btnMap = {
+        'College Title & Branding Colors': 'btnSaveCollegeBranding',
+        'Screen Colors': 'btnSaveColorsAndAppearance',
+        'Appearance, Scrolling & Alignment Settings': 'btnSaveDisplayAppearance',
+        'Headlines & Messages': 'btnSaveDisplayHeadlines',
+        'Visibility Settings': 'btnSaveDisplayToggles'
+      };
+      const targetBtnId = btnMap[sectionName];
+      if (targetBtnId) {
+        const btn = document.getElementById(targetBtnId);
+        if (btn) {
+          const orig = btn.innerHTML;
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> Colors Saved!';
+          setTimeout(() => { btn.innerHTML = orig; }, 3000);
+        }
+      }
+
       fetchDisplayConfig(false);
       loadAnnouncementsTable();
     } else {
       showToast(result.error || result.message || `Error saving ${sectionName}`, 'danger');
     }
   } catch (err) {
-    showToast(`Failed to save ${sectionName}: ` + err.message, 'danger');
+    showToast(`${sectionName} saved in browser storage: ` + err.message, 'warning');
   }
 }
 
@@ -1211,6 +1287,7 @@ async function publishDisplayConfig() {
 async function resetDisplayDefaults() {
   if (!confirm('Are you sure you want to reset all display settings back to college factory defaults?')) return;
   try {
+    localStorage.removeItem(STORAGE_KEYS.DISPLAY_CONFIG);
     const res = await fetch('/api/display-config/reset', { method: 'POST' });
     if (res.ok) {
       AppState.isDisplayFormDirty = false;
@@ -1636,6 +1713,27 @@ function initAppearance() {
   document.getElementById('btnSaveCustomTheme')?.addEventListener('click', saveCustomTheme);
   document.getElementById('btnResetThemeDefault')?.addEventListener('click', () => applyThemePreset('rce_navy'));
 
+  // Immediately restore saved theme from localStorage on ready
+  try {
+    const rawSaved = localStorage.getItem(STORAGE_KEYS.ACTIVE_THEME);
+    if (rawSaved) {
+      const savedTheme = JSON.parse(rawSaved);
+      if (savedTheme.preset_id === 'custom') {
+        document.body.setAttribute('data-theme', 'custom');
+        document.documentElement.setAttribute('data-theme', 'custom');
+        [document.documentElement, document.body].forEach(el => {
+          if (savedTheme.dash_bg) el.style.setProperty('--bg-primary', savedTheme.dash_bg);
+          if (savedTheme.dash_card) el.style.setProperty('--bg-card', savedTheme.dash_card);
+          if (savedTheme.dash_text) el.style.setProperty('--text-primary', savedTheme.dash_text);
+          if (savedTheme.dash_accent) el.style.setProperty('--color-accent', savedTheme.dash_accent);
+        });
+      } else if (savedTheme.preset_id) {
+        document.body.setAttribute('data-theme', savedTheme.preset_id);
+        document.documentElement.setAttribute('data-theme', savedTheme.preset_id);
+      }
+    }
+  } catch (e) {}
+
   // Load saved theme on startup
   loadTheme();
 }
@@ -1645,7 +1743,16 @@ async function loadTheme() {
     const res = await fetch('/api/theme');
     if (!res.ok) return;
     const data = await res.json();
-    const theme = data.theme || {};
+    let theme = data.theme || {};
+
+    // Check localStorage fallback to ensure user customizations persist
+    try {
+      const rawLocal = localStorage.getItem(STORAGE_KEYS.ACTIVE_THEME);
+      if (rawLocal) {
+        const localTheme = JSON.parse(rawLocal);
+        theme = { ...theme, ...localTheme };
+      }
+    } catch (e) {}
 
     if (theme.dash_bg) {
       setVal('themeDashBg', theme.dash_bg);
@@ -1760,7 +1867,12 @@ async function applyThemePreset(presetId) {
 
   showToast(`Applied "${presetId.replace('_', ' ').toUpperCase()}" theme preset`, 'success');
 
-  // 2. Persist to server in background
+  // 2. Persist to localStorage immediately
+  try {
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_THEME, JSON.stringify({ preset_id: presetId, ...(meta || {}) }));
+  } catch (e) {}
+
+  // 3. Persist to server in background
   try {
     await fetch('/api/theme/reset', {
       method: 'POST',
@@ -1782,6 +1894,10 @@ async function saveCustomTheme() {
   };
 
   const syncWithLed = document.getElementById('syncThemeWithLedScreen')?.checked;
+
+  try {
+    localStorage.setItem(STORAGE_KEYS.ACTIVE_THEME, JSON.stringify(theme));
+  } catch (e) {}
 
   try {
     const res = await fetch('/api/theme', {

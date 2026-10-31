@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RAMACHANDRA COLLEGE OF ENGINEERING — Outdoor LED Display</title>
+  <title>RAMACHANDRA COLLEGE OF ENGINEERING ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Outdoor LED Display</title>
   
   <!-- Favicon -->
-  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/rce_emblem.svg') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/rce_logo_official.png') }}">
 
   <!-- Google Fonts: Montserrat & Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -83,22 +83,27 @@
     .header-left {
       display: flex;
       align-items: center;
-      gap: 1.6rem;
+      gap: 0;
       flex: 1;
       border: 1.5px solid var(--college-box-border, #D0D7DE);
       border-radius: 10px;
-      padding: 0.8vh 1.4vw;
+      padding: 0;
       background-color: var(--college-box-bg, #FFFFFF);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
       transition: all 0.25s ease;
+      overflow: hidden;
+      max-width: 55%;
     }
 
     .college-emblem-img {
-      width: 82px;
-      height: 94px;
+      width: 100%;
+      height: auto;
+      max-height: 110px;
       object-fit: contain;
+      object-position: left center;
       filter: drop-shadow(0 2px 4px rgba(217, 83, 30, 0.15));
       flex-shrink: 0;
+      display: block;
     }
 
     .college-branding-text {
@@ -504,12 +509,7 @@
     <!-- 1. Header: Branding & Clock -->
     <header class="header-row">
       <div class="header-left">
-        <img src="{{ url_for('static', filename='images/rce_emblem.png') }}" alt="RCE Logo" class="college-emblem-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_emblem.svg') }}';">
-        <div class="college-branding-text">
-          <h1 class="college-title-main" id="screenCollegeName">RAMACHANDRA</h1>
-          <div class="college-title-sub" id="screenCollegeSub">COLLEGE OF ENGINEERING</div>
-          <div class="college-autonomous-sub">A U T O N O M O U S</div>
-        </div>
+        <img src="{{ url_for('static', filename='images/rce_logo_official.png') }}" alt="RCE Logo" class="college-emblem-img" onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/rce_logo_official.png') }}';">
       </div>
 
       <div class="header-divider"></div>
@@ -530,7 +530,7 @@
         </div>
         <div class="metric-value-box">
           <span class="metric-value-digits" id="valTemp">25.1</span>
-          <span class="metric-value-unit">°C</span>
+          <span class="metric-value-unit">Ãƒâ€šÃ‚Â°C</span>
         </div>
         <div class="metric-subtext">
           Barometer: <span id="valBarometer">1007</span> hPa
@@ -588,8 +588,8 @@
         <span class="forecast-badge"><i class="fa-solid fa-bolt"></i> 3-HOUR AI FORECAST</span>
         <span class="forecast-temp-text">
           TEMPERATURE IN 3 HOURS: 
-          <span class="forecast-temp-val" id="valForecastTemp">24.6°C</span>
-          <span class="forecast-trend-val" id="valForecastTrend">(-0.5°C trend)</span>
+          <span class="forecast-temp-val" id="valForecastTemp">24.6Ãƒâ€šÃ‚Â°C</span>
+          <span class="forecast-trend-val" id="valForecastTrend">(-0.5Ãƒâ€šÃ‚Â°C trend)</span>
         </span>
       </div>
       <div class="forecast-right">
@@ -623,9 +623,9 @@
     <footer class="screen-footer">
       <div class="footer-left">
         <span>Time & Date: <strong style="color: var(--terracotta);">Open-Meteo Source (IST)</strong></span>
-        <span>•</span>
+        <span>ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢</span>
         <span>Last synced: <span id="valLastUpdated">Syncing...</span></span>
-        <span>•</span>
+        <span>ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢</span>
         <span>Mode: <span class="footer-mode-pill" id="valModeLabel">AMBIENT WEATHER FEED</span></span>
       </div>
       <div class="footer-right">
@@ -689,6 +689,23 @@
     syncNetworkTime();
     setInterval(syncNetworkTime, 60000);
 
+    // Immediately apply cached display colors from localStorage so reload never flashes defaults
+    try {
+      const cachedStr = localStorage.getItem('rce_display_config_saved_v2') || localStorage.getItem('rce_display_config');
+      if (cachedStr) {
+        const cached = JSON.parse(cachedStr);
+        if (cached.bg_color) document.documentElement.style.setProperty('--bg-canvas', cached.bg_color);
+        if (cached.text_color) document.documentElement.style.setProperty('--text-main', cached.text_color);
+        if (cached.accent_color) document.documentElement.style.setProperty('--terracotta', cached.accent_color);
+        if (cached.college_title_color) document.documentElement.style.setProperty('--college-title-color', cached.college_title_color);
+        if (cached.college_sub_bg) document.documentElement.style.setProperty('--college-sub-bg', cached.college_sub_bg);
+        if (cached.college_sub_color) document.documentElement.style.setProperty('--college-sub-color', cached.college_sub_color);
+        if (cached.college_auto_color) document.documentElement.style.setProperty('--college-auto-color', cached.college_auto_color);
+        if (cached.college_box_border) document.documentElement.style.setProperty('--college-box-border', cached.college_box_border);
+        if (cached.college_box_bg) document.documentElement.style.setProperty('--college-box-bg', cached.college_box_bg);
+      }
+    } catch (e) {}
+
     /* ==========================================================================
        DYNAMIC TELEMETRY & DISPLAY SYNC
        ========================================================================== */
@@ -738,7 +755,7 @@
           if (w.forecast_3h) {
             const f3 = w.forecast_3h;
             if (f3.temperature !== undefined) {
-              document.getElementById('valForecastTemp').textContent = `${Number(f3.temperature).toFixed(1)}°C`;
+              document.getElementById('valForecastTemp').textContent = `${Number(f3.temperature).toFixed(1)}Ãƒâ€šÃ‚Â°C`;
             }
             if (f3.temp_trend) {
               document.getElementById('valForecastTrend').textContent = f3.temp_trend;
@@ -782,8 +799,10 @@
 
           if (cfg.college_name) {
             const parts = cfg.college_name.split(' ');
-            document.getElementById('screenCollegeName').textContent = parts[0] || 'RAMACHANDRA';
-            document.getElementById('screenCollegeSub').textContent = parts.slice(1).join(' ') || 'COLLEGE OF ENGINEERING';
+            const elName = document.getElementById('screenCollegeName');
+            const elSub = document.getElementById('screenCollegeSub');
+            if (elName) elName.textContent = parts[0] || 'RAMACHANDRA';
+            if (elSub) elSub.textContent = parts.slice(1).join(' ') || 'COLLEGE OF ENGINEERING';
           }
           if (cfg.main_title) {
             document.getElementById('valAnnTopic').textContent = cfg.main_title;
@@ -885,3 +904,6 @@
   </script>
 </body>
 </html>
+
+
+

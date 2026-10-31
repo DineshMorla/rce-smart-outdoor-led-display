@@ -689,6 +689,23 @@
     syncNetworkTime();
     setInterval(syncNetworkTime, 60000);
 
+    // Immediately apply cached display colors from localStorage so reload never flashes defaults
+    try {
+      const cachedStr = localStorage.getItem('rce_display_config_saved_v2') || localStorage.getItem('rce_display_config');
+      if (cachedStr) {
+        const cached = JSON.parse(cachedStr);
+        if (cached.bg_color) document.documentElement.style.setProperty('--bg-canvas', cached.bg_color);
+        if (cached.text_color) document.documentElement.style.setProperty('--text-main', cached.text_color);
+        if (cached.accent_color) document.documentElement.style.setProperty('--terracotta', cached.accent_color);
+        if (cached.college_title_color) document.documentElement.style.setProperty('--college-title-color', cached.college_title_color);
+        if (cached.college_sub_bg) document.documentElement.style.setProperty('--college-sub-bg', cached.college_sub_bg);
+        if (cached.college_sub_color) document.documentElement.style.setProperty('--college-sub-color', cached.college_sub_color);
+        if (cached.college_auto_color) document.documentElement.style.setProperty('--college-auto-color', cached.college_auto_color);
+        if (cached.college_box_border) document.documentElement.style.setProperty('--college-box-border', cached.college_box_border);
+        if (cached.college_box_bg) document.documentElement.style.setProperty('--college-box-bg', cached.college_box_bg);
+      }
+    } catch (e) {}
+
     /* ==========================================================================
        DYNAMIC TELEMETRY & DISPLAY SYNC
        ========================================================================== */
