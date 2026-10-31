@@ -1968,7 +1968,7 @@ pre {
   align-items: center;
   gap: 0;
   flex: 1;
-  max-width: calc(100% - 210px);
+  max-width: calc(100% - 150px);
   border: 1.5px solid var(--college-box-border, #D0D7DE);
   border-radius: 8px;
   padding: 0;
@@ -1981,7 +1981,7 @@ pre {
 .replica-logo-img {
   width: 100%;
   height: auto;
-  max-height: 90px;
+  max-height: 110px;
   object-fit: contain;
   object-position: left center;
   filter: drop-shadow(0 2px 4px rgba(217, 83, 30, 0.15));
@@ -2266,7 +2266,7 @@ pre {
 .mini-replica-board .replica-header-left {
   padding: 0;
   gap: 0;
-  max-width: calc(100% - 150px);
+  max-width: calc(100% - 110px);
   overflow: hidden;
 }
 .mini-replica-board .replica-logo-img {
