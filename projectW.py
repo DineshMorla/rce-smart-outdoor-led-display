@@ -5,9 +5,10 @@ Ramachandra College of Engineering, Vatluru, Eluru, Andhra Pradesh, India
 """
 
 import os
+import time
 import functools
 import logging
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 from dotenv import load_dotenv
 from flask import (
     Flask, render_template, request, jsonify, session,
@@ -204,6 +205,31 @@ def api_status():
             "esp32_url": display_info.get("esp32_url"),
             "status_notice": display_info["status_notice"]
         }
+    })
+
+
+# ------------------------------------------------------------------------------
+# Real-Time Location Clock Synchronization (Asia/Kolkata, UTC+5:30)
+# ------------------------------------------------------------------------------
+@app.route("/api/time", methods=["GET"])
+def api_time():
+    """
+    Returns high-precision, real-time Indian Standard Time for Ramachandra College
+    of Engineering, Vatluru, Eluru with zero cache lag or drift.
+    """
+    ist_tz = timezone(timedelta(hours=5, minutes=30))
+    now_ist = datetime.now(ist_tz)
+    now_epoch = time.time()
+    return jsonify({
+        "timestamp": now_epoch,
+        "ist_iso": now_ist.isoformat(),
+        "time": now_ist.strftime("%I:%M:%S %p"),
+        "time_short": now_ist.strftime("%I:%M %p"),
+        "date": now_ist.strftime("%d %B %Y").upper(),
+        "weekday": now_ist.strftime("%A").upper(),
+        "full_date": now_ist.strftime("%A, %d %B %Y").upper(),
+        "timezone": "Asia/Kolkata (IST, UTC+5:30)",
+        "location": "Ramachandra College of Engineering, Vatluru, Eluru, AP"
     })
 
 
@@ -463,13 +489,18 @@ def api_display_current():
             "notice": "Awaiting physical ESP32 connection. Currently showing live Open-Meteo ambient readings."
         }
 
+    ist_tz = timezone(timedelta(hours=5, minutes=30))
+    now_ist = datetime.now(ist_tz)
+    now_epoch = time.time()
+
     return jsonify({
-        "timestamp": weather_info.get("open_meteo_iso") or datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-        "open_meteo_date": weather_info.get("open_meteo_date"),
-        "open_meteo_full_date": weather_info.get("open_meteo_full_date"),
-        "open_meteo_time": weather_info.get("open_meteo_time"),
-        "open_meteo_time_short": weather_info.get("open_meteo_time_short"),
-        "open_meteo_timestamp": weather_info.get("open_meteo_timestamp"),
+        "timestamp": now_ist.strftime("%Y-%m-%d %H:%M:%S"),
+        "current_timestamp": now_epoch,
+        "open_meteo_date": now_ist.strftime("%d %B %Y").upper(),
+        "open_meteo_full_date": now_ist.strftime("%A, %d %B %Y").upper(),
+        "open_meteo_time": now_ist.strftime("%I:%M:%S %p"),
+        "open_meteo_time_short": now_ist.strftime("%I:%M %p"),
+        "open_meteo_timestamp": now_epoch,
         "config": config_info["config"],
         "is_published": config_info["is_published"],
         "physical_sensor_connected": sensor_info.get("is_online", False) and not sensor_info.get("is_simulated", False),

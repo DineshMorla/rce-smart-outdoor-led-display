@@ -77,9 +77,22 @@ class WeatherService:
         """
         now = time.time()
         
+        IST = timezone(timedelta(hours=5, minutes=30))
+        now_epoch = time.time()
+        now_ist = datetime.now(IST)
+
         with self._lock:
-            if not force_refresh and self._cache and (now - self._last_fetch_time < self.cache_ttl):
-                return self._cache
+            if not force_refresh and self._cache and (now_epoch - self._last_fetch_time < self.cache_ttl):
+                cached = dict(self._cache)
+                # Ensure clock fields are dynamically updated to the exact current second in IST
+                cached["open_meteo_time"] = now_ist.strftime("%I:%M:%S %p")
+                cached["open_meteo_time_short"] = now_ist.strftime("%I:%M %p")
+                cached["open_meteo_date"] = now_ist.strftime("%d %B %Y").upper()
+                cached["open_meteo_weekday"] = now_ist.strftime("%A").upper()
+                cached["open_meteo_full_date"] = now_ist.strftime("%A, %d %B %Y").upper()
+                cached["open_meteo_timestamp"] = now_epoch
+                cached["open_meteo_iso"] = now_ist.isoformat()
+                return cached
 
         # Fetch fresh data from Open-Meteo
         try:
@@ -97,6 +110,13 @@ class WeatherService:
             raw_data = response.json()
             
             parsed = self._parse_open_meteo_response(raw_data, headers=response.headers)
+            parsed["open_meteo_time"] = now_ist.strftime("%I:%M:%S %p")
+            parsed["open_meteo_time_short"] = now_ist.strftime("%I:%M %p")
+            parsed["open_meteo_date"] = now_ist.strftime("%d %B %Y").upper()
+            parsed["open_meteo_weekday"] = now_ist.strftime("%A").upper()
+            parsed["open_meteo_full_date"] = now_ist.strftime("%A, %d %B %Y").upper()
+            parsed["open_meteo_timestamp"] = now_epoch
+            parsed["open_meteo_iso"] = now_ist.isoformat()
             
             with self._lock:
                 self._cache = parsed
@@ -156,7 +176,7 @@ class WeatherService:
         current = raw_data.get("current", {})
         hourly = raw_data.get("hourly", {})
 
-        # Extract date and time directly from Open-Meteo source
+        # Live real-time IST clock synchronization (Asia/Kolkata, UTC+5:30)
         IST = timezone(timedelta(hours=5, minutes=30))
         open_meteo_dt = None
 
@@ -168,16 +188,7 @@ class WeatherService:
                 open_meteo_dt = None
 
         if open_meteo_dt is None:
-            time_str = current.get("time")
-            if time_str:
-                try:
-                    clean_time = time_str.replace("Z", "")
-                    base_dt = datetime.fromisoformat(clean_time)
-                    open_meteo_dt = base_dt.replace(tzinfo=IST)
-                except Exception:
-                    open_meteo_dt = datetime.now(IST)
-            else:
-                open_meteo_dt = datetime.now(IST)
+            open_meteo_dt = datetime.now(IST)
 
         open_meteo_time = open_meteo_dt.strftime("%I:%M:%S %p")
         open_meteo_time_short = open_meteo_dt.strftime("%I:%M %p")

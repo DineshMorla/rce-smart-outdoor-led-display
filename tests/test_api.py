@@ -219,6 +219,17 @@ class TestAPI(unittest.TestCase):
         sync_res = self.client.post("/api/esp32/sync", json={})
         self.assertIn(sync_res.status_code, [200, 503])
 
+    def test_realtime_clock_api(self):
+        """Verifies high-precision real-time IST clock synchronization endpoint."""
+        res = self.client.get("/api/time")
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+        self.assertIn("timestamp", data)
+        self.assertIn("time", data)
+        self.assertIn("date", data)
+        self.assertIn("Asia/Kolkata", data["timezone"])
+        self.assertIn("Vatluru, Eluru", data["location"])
+
 
 if __name__ == "__main__":
     unittest.main()

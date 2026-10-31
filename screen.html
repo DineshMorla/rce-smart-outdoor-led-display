@@ -643,32 +643,24 @@
 
   <script>
     /* ==========================================================================
-       REAL-TIME OPEN-METEO DATE & CLOCK SYNCHRONIZATION
+       REAL-TIME LOCATION CLOCK (ASIA/KOLKATA, UTC+5:30)
        ========================================================================== */
-    let openMeteoTimeOffsetMs = 0;
-    let hasOpenMeteoTimeSync = false;
-    let openMeteoFullDateStr = null;
+    let serverTimeSkewMs = 0;
 
     function updateClock() {
-      const now = hasOpenMeteoTimeSync
-        ? new Date(Date.now() + openMeteoTimeOffsetMs)
-        : new Date();
+      const now = new Date(Date.now() + serverTimeSkewMs);
       
-      // Date in IST Sourced from Open-Meteo
+      // Date in IST for Ramachandra College of Engineering, Vatluru, Eluru
       const elDate = document.getElementById('screenDateText');
       if (elDate) {
-        if (openMeteoFullDateStr) {
-          elDate.textContent = openMeteoFullDateStr;
-        } else {
-          const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
-          const day = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', day: 'numeric' });
-          const month = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'long' }).toUpperCase();
-          const year = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' });
-          elDate.textContent = `${weekday}, ${day} ${month} ${year}`;
-        }
+        const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
+        const day = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', day: '2-digit' });
+        const month = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'long' }).toUpperCase();
+        const year = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' });
+        elDate.textContent = `${weekday}, ${day} ${month} ${year}`;
       }
 
-      // Time in IST Sourced from Open-Meteo
+      // Time in IST (Every second)
       const timeStr = now.toLocaleTimeString('en-US', {
         timeZone: 'Asia/Kolkata',
         hour: '2-digit',
@@ -682,6 +674,21 @@
     updateClock();
     setInterval(updateClock, 1000);
 
+    // Sync high-precision network time with server
+    async function syncNetworkTime() {
+      try {
+        const t0 = Date.now();
+        const res = await fetch('/api/time');
+        if (!res.ok) return;
+        const t1 = Date.now();
+        const data = await res.json();
+        const latency = (t1 - t0) / 2;
+        serverTimeSkewMs = (data.timestamp * 1000 + latency) - t1;
+      } catch (e) {}
+    }
+    syncNetworkTime();
+    setInterval(syncNetworkTime, 60000);
+
     /* ==========================================================================
        DYNAMIC TELEMETRY & DISPLAY SYNC
        ========================================================================== */
@@ -690,15 +697,6 @@
         const res = await fetch('/api/display/current');
         if (!res.ok) return;
         const data = await res.json();
-
-        // 0. Synchronize Clock & Date with Open-Meteo Source
-        const omTimestamp = data.open_meteo_timestamp || (data.weather && data.weather.open_meteo_timestamp);
-        if (omTimestamp) {
-          openMeteoTimeOffsetMs = (omTimestamp * 1000) - Date.now();
-          hasOpenMeteoTimeSync = true;
-          openMeteoFullDateStr = data.open_meteo_full_date || (data.weather && data.weather.open_meteo_full_date);
-          updateClock();
-        }
 
         // 1. Temperature & Humidity
         if (data.sensor) {

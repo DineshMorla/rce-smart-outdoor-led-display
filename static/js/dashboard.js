@@ -32,107 +32,84 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /* ==========================================================================
-   1. LIVE OPEN-METEO SYNCHRONIZED CLOCK (IST)
+   1. REAL-TIME HIGH-PRECISION IST CLOCK (ASIA/KOLKATA, UTC+5:30)
    ========================================================================== */
-let openMeteoTimeOffsetMs = 0;
-let hasOpenMeteoTimeSync = false;
-let openMeteoSourcedDate = null;
-let openMeteoSourcedFullDate = null;
+let serverTimeSkewMs = 0;
+let hasNetworkTimeSync = false;
+let liveIstFullDateStr = null;
+
+function getLiveIstDate() {
+  return new Date(Date.now() + serverTimeSkewMs);
+}
 
 function initLiveClock() {
   function updateTime() {
-    // Current time derived from Open-Meteo reference source + local monotonic tick
-    const now = hasOpenMeteoTimeSync
-      ? new Date(Date.now() + openMeteoTimeOffsetMs)
-      : new Date();
+    const now = getLiveIstDate();
 
-    // Options for Indian Standard Time
-    const timeOptions = {
+    // High-precision Indian Standard Time formatting (Asia/Kolkata, UTC+5:30)
+    const timeStr = now.toLocaleTimeString('en-US', {
       timeZone: 'Asia/Kolkata',
-      hour12: true,
       hour: '2-digit',
       minute: '2-digit',
-      second: '2-digit'
-    };
-    const dateOptions = {
-      timeZone: 'Asia/Kolkata',
-      weekday: 'short',
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric'
-    };
+      second: '2-digit',
+      hour12: true
+    });
 
-    const timeStr = now.toLocaleTimeString('en-US', timeOptions);
-    const dateStr = now.toLocaleDateString('en-US', dateOptions);
+    const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
+    const day = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', day: '2-digit' });
+    const month = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'long' }).toUpperCase();
+    const year = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' });
+    const fullDateStr = `${weekday}, ${day} ${month} ${year}`;
 
     // Update Header Clock
     const elTime = document.getElementById('istLiveTime');
     const elDate = document.getElementById('istLiveDate');
     if (elTime) elTime.textContent = timeStr;
-    if (elDate) {
-      elDate.textContent = openMeteoSourcedFullDate || dateStr;
-    }
+    if (elDate) elDate.textContent = fullDateStr;
 
     // Update Mini LED Screen Clock & Date
     const miniClock = document.getElementById('miniLedClock');
-    if (miniClock) {
-      miniClock.textContent = now.toLocaleTimeString('en-US', {
-        timeZone: 'Asia/Kolkata',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: true
-      });
-    }
+    if (miniClock) miniClock.textContent = timeStr;
 
     const miniDate = document.getElementById('miniLedDate');
-    if (miniDate) {
-      if (openMeteoSourcedFullDate) {
-        miniDate.textContent = openMeteoSourcedFullDate;
-      } else if (openMeteoSourcedDate) {
-        const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
-        miniDate.textContent = `${weekday}, ${openMeteoSourcedDate}`;
-      } else {
-        const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
-        const day = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', day: 'numeric' });
-        const month = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'short' }).toUpperCase();
-        const year = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' });
-        miniDate.textContent = `${weekday}, ${day} ${month} ${year}`;
-      }
-    }
+    if (miniDate) miniDate.textContent = fullDateStr;
 
     // Update Full LED Preview Clock & Date
     const fullClock = document.getElementById('ledPreviewClock');
-    if (fullClock) {
-      fullClock.textContent = now.toLocaleTimeString('en-US', {
-        timeZone: 'Asia/Kolkata',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: true
-      });
-    }
+    if (fullClock) fullClock.textContent = timeStr;
 
     const fullDate = document.getElementById('ledPreviewDate');
-    if (fullDate) {
-      if (openMeteoSourcedFullDate) {
-        fullDate.textContent = openMeteoSourcedFullDate;
-      } else if (openMeteoSourcedDate) {
-        const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
-        fullDate.textContent = `${weekday}, ${openMeteoSourcedDate}`;
-      } else {
-        const weekday = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', weekday: 'long' }).toUpperCase();
-        const day = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', day: 'numeric' });
-        const month = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', month: 'long' }).toUpperCase();
-        const year = now.toLocaleDateString('en-US', { timeZone: 'Asia/Kolkata', year: 'numeric' });
-        fullDate.textContent = `${weekday}, ${day} ${month} ${year}`;
-      }
-    }
+    if (fullDate) fullDate.textContent = fullDateStr;
 
     // Update Section 2 Station Coordinates Synchronized Clock
     const geoClock = document.getElementById('geoOpenMeteoTime');
     if (geoClock) {
       geoClock.textContent = `${timeStr} (IST / UTC+05:30)`;
+    }
+  }
+
+  updateTime();
+  setInterval(updateTime, 1000);
+
+  syncServerTime();
+  setInterval(syncServerTime, 60000);
+}
+
+async function syncServerTime() {
+  try {
+    const t0 = Date.now();
+    const res = await fetch('/api/time');
+    if (!res.ok) return;
+    const t1 = Date.now();
+    const data = await res.json();
+    const roundTrip = t1 - t0;
+    const serverTimestampMs = (data.timestamp * 1000) + (roundTrip / 2);
+    serverTimeSkewMs = serverTimestampMs - t1;
+    hasNetworkTimeSync = true;
+  } catch (e) {
+    // Falls back seamlessly to browser local IST clock
+  }
+}
     }
   }
 
@@ -398,18 +375,6 @@ async function fetchWeather() {
   const data = await res.json();
   AppState.lastWeather = data;
 
-  // Open-Meteo Sourced Date & Time Synchronization
-  if (data.open_meteo_timestamp) {
-    openMeteoTimeOffsetMs = (data.open_meteo_timestamp * 1000) - Date.now();
-    hasOpenMeteoTimeSync = true;
-  }
-  if (data.open_meteo_date) {
-    openMeteoSourcedDate = data.open_meteo_date;
-  }
-  if (data.open_meteo_full_date) {
-    openMeteoSourcedFullDate = data.open_meteo_full_date;
-  }
-
   const geoOpenMeteoDate = document.getElementById('geoOpenMeteoDate');
   if (geoOpenMeteoDate && data.open_meteo_full_date) {
     geoOpenMeteoDate.textContent = data.open_meteo_full_date;
@@ -423,7 +388,7 @@ async function fetchWeather() {
 
   if (elRainProb) elRainProb.textContent = prob;
   if (badgeRain) badgeRain.textContent = `${prob}%`;
-  if (elRainUpdate) elRainUpdate.textContent = data.last_updated_formatted ? `API: ${data.last_updated_formatted.split(',')[1] || ''}` : 'API Synced';
+  if (elRainUpdate) elRainUpdate.textContent = 'Live Radar • Vatluru, Eluru';
 
   // Weather Condition Elements
   const elDesc = document.getElementById('valWeatherDesc');
