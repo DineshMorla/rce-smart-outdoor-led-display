@@ -110,12 +110,6 @@ async function syncServerTime() {
     // Falls back seamlessly to browser local IST clock
   }
 }
-    }
-  }
-
-  updateTime();
-  setInterval(updateTime, 1000);
-}
 
 /* ==========================================================================
    2. NAVIGATION & MOBILE DRAWER
