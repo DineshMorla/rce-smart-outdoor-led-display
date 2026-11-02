@@ -83,17 +83,27 @@
     .header-left {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 1.2rem;
+      justify-content: flex-start;
       flex: 1;
-      border: 1.5px solid var(--college-box-border, #D0D7DE);
-      border-radius: 10px;
-      padding: 4px 14px;
-      background-color: var(--college-box-bg, #FFFFFF);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+      border: none !important;
+      border-radius: 0;
+      padding: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
       transition: all 0.25s ease;
-      overflow: hidden;
+      overflow: visible;
       max-width: 62%;
+    }
+
+    .college-header-banner-img {
+      width: auto;
+      max-width: 100%;
+      height: auto;
+      max-height: 95px;
+      object-fit: contain;
+      object-position: left center;
+      display: block;
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.05));
     }
 
     .college-emblem-img {
@@ -524,8 +534,7 @@
     <!-- 1. Header: Branding & Clock -->
     <header class="header-row">
       <div class="header-left">
-        <img src="{{ url_for('static', filename='images/rce_logo_official.png') }}" alt="RCE Logo" class="college-emblem-img" onerror="this.onerror=null; this.src='/static/images/rce_logo_official.png';">
-        <img src="{{ url_for('static', filename='images/rce_accreditations.png') }}" alt="NAAC A+ / NBA / AAA+ Accreditations" class="college-accreditations-img" onerror="this.onerror=null; this.src='/static/images/rce_accreditations.png';">
+        <img src="{{ url_for('static', filename='images/rce_college_banner.png') }}" alt="Ramachandra College of Engineering" class="college-header-banner-img" onerror="this.onerror=null; this.src='/static/images/rce_college_banner.png';">
       </div>
 
       <div class="header-divider"></div>
