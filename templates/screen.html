@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>RAMACHANDRA COLLEGE OF ENGINEERING ÃƒÂ¢Ã¢â€šÂ¬Ã¢â‚¬Â Outdoor LED Display</title>
+  <title>RAMACHANDRA COLLEGE OF ENGINEERING — Outdoor LED Display</title>
   
   <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/rce_logo_official.png') }}">
@@ -83,27 +83,42 @@
     .header-left {
       display: flex;
       align-items: center;
-      gap: 0;
+      justify-content: space-between;
+      gap: 1.2rem;
       flex: 1;
       border: 1.5px solid var(--college-box-border, #D0D7DE);
       border-radius: 10px;
-      padding: 0;
+      padding: 4px 14px;
       background-color: var(--college-box-bg, #FFFFFF);
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
       transition: all 0.25s ease;
       overflow: hidden;
-      max-width: 55%;
+      max-width: 62%;
     }
 
     .college-emblem-img {
-      width: 100%;
+      width: auto;
       height: auto;
-      max-height: 110px;
+      max-height: 85px;
+      max-width: 58%;
       object-fit: contain;
       object-position: left center;
-      filter: drop-shadow(0 2px 4px rgba(217, 83, 30, 0.15));
+      filter: drop-shadow(0 2px 4px rgba(217, 83, 30, 0.12));
       flex-shrink: 0;
       display: block;
+    }
+
+    .college-accreditations-img {
+      width: auto;
+      height: auto;
+      max-height: 52px;
+      max-width: 38%;
+      object-fit: contain;
+      object-position: right center;
+      filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.08));
+      flex-shrink: 0;
+      display: block;
+      margin-left: auto;
     }
 
     .college-branding-text {
@@ -510,6 +525,7 @@
     <header class="header-row">
       <div class="header-left">
         <img src="{{ url_for('static', filename='images/rce_logo_official.png') }}" alt="RCE Logo" class="college-emblem-img" onerror="this.onerror=null; this.src='/static/images/rce_logo_official.png';">
+        <img src="{{ url_for('static', filename='images/rce_accreditations.png') }}" alt="NAAC A+ / NBA / AAA+ Accreditations" class="college-accreditations-img" onerror="this.onerror=null; this.src='/static/images/rce_accreditations.png';">
       </div>
 
       <div class="header-divider"></div>
@@ -530,7 +546,7 @@
         </div>
         <div class="metric-value-box">
           <span class="metric-value-digits" id="valTemp">25.1</span>
-          <span class="metric-value-unit">Ãƒâ€š°C</span>
+          <span class="metric-value-unit">°C</span>
         </div>
         <div class="metric-subtext">
           Barometer: <span id="valBarometer">1007</span> hPa
@@ -588,8 +604,8 @@
         <span class="forecast-badge"><i class="fa-solid fa-bolt"></i> 3-HOUR AI FORECAST</span>
         <span class="forecast-temp-text">
           TEMPERATURE IN 3 HOURS: 
-          <span class="forecast-temp-val" id="valForecastTemp">24.6Ãƒâ€š°C</span>
-          <span class="forecast-trend-val" id="valForecastTrend">(-0.5Ãƒâ€š°C trend)</span>
+          <span class="forecast-temp-val" id="valForecastTemp">24.6°C</span>
+          <span class="forecast-trend-val" id="valForecastTrend">(-0.5°C trend)</span>
         </span>
       </div>
       <div class="forecast-right">
@@ -623,9 +639,9 @@
     <footer class="screen-footer">
       <div class="footer-left">
         <span>Time & Date: <strong style="color: var(--terracotta);">Open-Meteo Source (IST)</strong></span>
-        <span>ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢</span>
+        <span>•</span>
         <span>Last synced: <span id="valLastUpdated">Syncing...</span></span>
-        <span>ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¢</span>
+        <span>•</span>
         <span>Mode: <span class="footer-mode-pill" id="valModeLabel">AMBIENT WEATHER FEED</span></span>
       </div>
       <div class="footer-right">
@@ -755,7 +771,7 @@
           if (w.forecast_3h) {
             const f3 = w.forecast_3h;
             if (f3.temperature !== undefined) {
-              document.getElementById('valForecastTemp').textContent = `${Number(f3.temperature).toFixed(1)}Ãƒâ€š°C`;
+              document.getElementById('valForecastTemp').textContent = `${Number(f3.temperature).toFixed(1)}°C`;
             }
             if (f3.temp_trend) {
               document.getElementById('valForecastTrend').textContent = f3.temp_trend;
