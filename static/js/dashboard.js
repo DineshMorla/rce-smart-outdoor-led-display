@@ -106,6 +106,24 @@ async function syncServerTime() {
     const serverTimestampMs = (data.timestamp * 1000) + (roundTrip / 2);
     serverTimeSkewMs = serverTimestampMs - t1;
     hasNetworkTimeSync = true;
+
+    // Dynamically update Clock Source Badge in Dashboard Header
+    const clockBadge = document.getElementById('istClockSourceBadge');
+    if (clockBadge) {
+      if (data.is_esp32_connected || data.time_source === 'esp32_sensor') {
+        clockBadge.textContent = 'ESP32 SENSOR IST';
+        clockBadge.title = 'Time & Date Synchronized directly with ESP32 Hardware Sensor';
+        clockBadge.style.background = 'rgba(16, 185, 129, 0.2)';
+        clockBadge.style.color = '#10B981';
+        clockBadge.style.borderColor = '#10B981';
+      } else {
+        clockBadge.textContent = 'OPEN-METEO IST (TEMP)';
+        clockBadge.title = 'Awaiting ESP32 connection. Temporarily using Open-Meteo Meteorological Reference Source (IST)';
+        clockBadge.style.background = '';
+        clockBadge.style.color = '';
+        clockBadge.style.borderColor = '';
+      }
+    }
   } catch (e) {
     // Falls back seamlessly to browser local IST clock
   }
@@ -361,6 +379,90 @@ async function fetchSensorData() {
   const compPhysHum = document.getElementById('compPhysHum');
   if (compPhysTemp) compPhysTemp.textContent = `${(reading.temperature || 0).toFixed(1)} °C`;
   if (compPhysHum) compPhysHum.textContent = `${(reading.humidity || 0).toFixed(1)} %`;
+
+  // Update DATA & HARDWARE -> ESP32 Hardware Status Card
+  const espBadge = document.getElementById('esp32HistoryConnBadge');
+  const espState = document.getElementById('esp32HistoryConnState');
+  const espDevId = document.getElementById('esp32HistoryDevId');
+  const espLiveTemp = document.getElementById('esp32HistoryLiveTemp');
+  const espLiveHum = document.getElementById('esp32HistoryLiveHum');
+  const espLastHeard = document.getElementById('esp32HistoryLastHeard');
+  const espTimeSource = document.getElementById('esp32HistoryTimeSource');
+  const espTimeNote = document.getElementById('esp32HistoryTimeNote');
+
+  const isPhysicalOnline = (isOnline && !isSim);
+  if (espBadge) {
+    if (isPhysicalOnline) {
+      espBadge.style.background = 'rgba(16, 185, 129, 0.15)';
+      espBadge.style.color = '#10B981';
+      espBadge.style.borderColor = '#10B981';
+      espBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Physical Online';
+    } else if (isSim) {
+      espBadge.style.background = 'rgba(245, 158, 11, 0.15)';
+      espBadge.style.color = '#F59E0B';
+      espBadge.style.borderColor = '#F59E0B';
+      espBadge.innerHTML = '<i class="fa-solid fa-microchip"></i> Simulated (Demo)';
+    } else {
+      espBadge.style.background = 'rgba(239, 68, 68, 0.15)';
+      espBadge.style.color = '#EF4444';
+      espBadge.style.borderColor = '#EF4444';
+      espBadge.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Sensor Offline';
+    }
+  }
+
+  if (espState) {
+    if (isPhysicalOnline) {
+      espState.style.color = '#10B981';
+      espState.innerHTML = '<i class="fa-solid fa-circle-check"></i> Connected (Physical)';
+    } else if (isSim) {
+      espState.style.color = '#F59E0B';
+      espState.innerHTML = '<i class="fa-solid fa-microchip"></i> Simulated Demo Mode';
+    } else {
+      espState.style.color = '#EF4444';
+      espState.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Disconnected / Offline';
+    }
+  }
+
+  if (espDevId) {
+    espDevId.textContent = `Device: ${data.device_id || reading.device_id || 'ESP32-RCE-01'}`;
+  }
+
+  if (espLiveTemp) {
+    espLiveTemp.textContent = (reading.temperature !== undefined && reading.temperature !== null) ? `${reading.temperature.toFixed(1)}°C` : '--.-°C';
+  }
+
+  if (espLiveHum) {
+    espLiveHum.textContent = (reading.humidity !== undefined && reading.humidity !== null) ? `${reading.humidity.toFixed(1)}%` : '--.-%';
+  }
+
+  if (espLastHeard) {
+    if (isPhysicalOnline) {
+      const secs = data.last_seen_seconds || 0;
+      espLastHeard.textContent = secs <= 5 ? 'Last telemetry: Just now' : `Last telemetry: ${secs}s ago`;
+    } else if (isSim) {
+      espLastHeard.textContent = 'Simulated feed active (testing)';
+    } else {
+      espLastHeard.textContent = 'Awaiting incoming sensor payload';
+    }
+  }
+
+  if (espTimeSource) {
+    if (isPhysicalOnline) {
+      espTimeSource.textContent = 'ESP32 Sensor Hardware';
+      espTimeSource.style.color = '#10B981';
+    } else {
+      espTimeSource.textContent = 'Open-Meteo Source (Temporary)';
+      espTimeSource.style.color = '#DF5E06';
+    }
+  }
+
+  if (espTimeNote) {
+    if (isPhysicalOnline) {
+      espTimeNote.textContent = 'Hardware RTC / Live Telemetry Ingestion';
+    } else {
+      espTimeNote.textContent = 'Temporary Fallback (Awaiting ESP32 hardware)';
+    }
+  }
 }
 
 async function fetchWeather() {
@@ -1557,6 +1659,8 @@ function initSensorHistory() {
   ['histStartDate', 'histEndDate', 'histSourceFilter', 'histLimit'].forEach(id => {
     document.getElementById(id)?.addEventListener('change', loadHistoryTable);
   });
+
+  document.getElementById('btnPingEsp32FromHistory')?.addEventListener('click', pingEsp32);
 }
 
 async function loadHistoryTable() {
@@ -1582,11 +1686,12 @@ async function loadHistoryTable() {
     if (countBadge) countBadge.textContent = `${records.length} Records`;
 
     if (records.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="10" class="text-center py-4 text-muted">No historical sensor records match the selected filter criteria.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="12" class="text-center py-4 text-muted">No historical sensor records match the selected filter criteria.</td></tr>';
       return;
     }
 
     tbody.innerHTML = records.map(r => {
+      const isPhysical = (r.source === 'physical_sensor');
       const isSim = (r.source === 'demo_simulator');
       const tempDisplay = (r.temperature !== null && r.temperature !== undefined && !isNaN(r.temperature)) ? Number(r.temperature).toFixed(1) + ' °C' : '--';
       const humDisplay = (r.humidity !== null && r.humidity !== undefined && !isNaN(r.humidity)) ? Number(r.humidity).toFixed(1) + ' %' : '--';
@@ -1594,10 +1699,26 @@ async function loadHistoryTable() {
       const refTemp = (r.open_meteo_temp !== null && r.open_meteo_temp !== undefined && !isNaN(r.open_meteo_temp)) ? Number(r.open_meteo_temp).toFixed(1) + '°C' : '-';
       const refHum = (r.open_meteo_humidity !== null && r.open_meteo_humidity !== undefined && !isNaN(r.open_meteo_humidity)) ? Number(r.open_meteo_humidity).toFixed(1) + '%' : '-';
 
+      const espConnBadge = isPhysical
+        ? '<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid #10B981; white-space: nowrap;"><i class="fa-solid fa-circle-check"></i> Connected (Physical)</span>'
+        : (isSim
+          ? '<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #F59E0B; border: 1px solid #F59E0B; white-space: nowrap;"><i class="fa-solid fa-microchip"></i> Simulated (Demo)</span>'
+          : '<span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #EF4444; border: 1px solid #EF4444; white-space: nowrap;"><i class="fa-solid fa-circle-xmark"></i> Disconnected</span>');
+
+      const espDataCell = `
+        <div style="font-family: monospace; font-size: 0.85rem; white-space: nowrap;">
+          <span style="color: #F59E0B; font-weight: 700;">${tempDisplay}</span> &bull; 
+          <span style="color: #38BDF8; font-weight: 700;">${humDisplay}</span>
+          <span class="text-muted" style="font-size: 0.75rem;">(${escapeHtml(r.device_id || 'ESP32')})</span>
+        </div>
+      `;
+
       return `
         <tr>
           <td class="font-mono text-center">${r.id}</td>
           <td class="font-mono">${escapeHtml(r.timestamp || '')}</td>
+          <td>${espConnBadge}</td>
+          <td>${espDataCell}</td>
           <td class="font-mono font-bold" style="color: #F59E0B;">${tempDisplay}</td>
           <td class="font-mono" style="color: #38BDF8;">${humDisplay}</td>
           <td class="font-mono">${escapeHtml(r.device_id || 'ESP32')}</td>

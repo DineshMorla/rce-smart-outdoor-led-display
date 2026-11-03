@@ -647,7 +647,7 @@
     <!-- 5. Footer Status Bar -->
     <footer class="screen-footer">
       <div class="footer-left">
-        <span>Time & Date: <strong style="color: var(--terracotta);">Open-Meteo Source (IST)</strong></span>
+        <span id="footerTimeSourceWrap">Time & Date: <strong id="footerTimeSource" style="color: var(--terracotta);">Open-Meteo Source (IST - Temporary)</strong></span>
         <span>•</span>
         <span>Last synced: <span id="valLastUpdated">Syncing...</span></span>
         <span>•</span>
@@ -709,6 +709,17 @@
         const data = await res.json();
         const latency = (t1 - t0) / 2;
         serverTimeSkewMs = (data.timestamp * 1000 + latency) - t1;
+
+        const footerTimeSource = document.getElementById('footerTimeSource');
+        if (footerTimeSource) {
+          if (data.is_esp32_connected || data.time_source === 'esp32_sensor') {
+            footerTimeSource.textContent = 'ESP32 Sensor Hardware';
+            footerTimeSource.style.color = '#10B981';
+          } else {
+            footerTimeSource.textContent = data.time_source_label || 'Open-Meteo Source (IST - Temporary)';
+            footerTimeSource.style.color = 'var(--terracotta)';
+          }
+        }
       } catch (e) {}
     }
     syncNetworkTime();
@@ -902,6 +913,18 @@
           } else {
             modeEl.textContent = 'AMBIENT WEATHER FEED';
             modeEl.style.color = '#D9531E';
+          }
+        }
+
+        // 6. Time & Date Source Indicator (ESP32 vs Temporary Open-Meteo Fallback)
+        const footerTimeSource = document.getElementById('footerTimeSource');
+        if (footerTimeSource) {
+          if (data.physical_sensor_connected || data.time_source === 'esp32_sensor') {
+            footerTimeSource.textContent = 'ESP32 Sensor Hardware';
+            footerTimeSource.style.color = '#10B981';
+          } else {
+            footerTimeSource.textContent = data.time_source_label || 'Open-Meteo Source (IST - Temporary)';
+            footerTimeSource.style.color = 'var(--terracotta)';
           }
         }
 

@@ -390,7 +390,10 @@ class SensorService:
                 "device_id": reading["device_id"],
                 "last_seen_seconds": int(time_since_physical) if time_since_physical else 0,
                 "demo_mode_active": self.demo_mode_enabled,
-                "esp32_url": esp_url
+                "esp32_url": esp_url,
+                "time_source": "esp32_sensor",
+                "time_source_label": "ESP32 Sensor Hardware",
+                "is_esp32_connected": True
             }
         elif self.demo_mode_enabled:
             # If physical sensor is offline, fallback to demo simulator if enabled
@@ -406,7 +409,10 @@ class SensorService:
                 "demo_mode_active": True,
                 "physical_status": "offline",
                 "notice": "Simulated readings active for preview and testing. Real ESP32 not connected.",
-                "esp32_url": esp_url
+                "esp32_url": esp_url,
+                "time_source": "temporary_source",
+                "time_source_label": "Open-Meteo Source (IST - Temporary)",
+                "is_esp32_connected": False
             }
         else:
             # Demo mode is off AND physical sensor is offline
@@ -421,7 +427,10 @@ class SensorService:
                 "last_seen_seconds": int(time_since_physical) if time_since_physical else None,
                 "demo_mode_active": False,
                 "notice": "Physical sensor offline. No sensor data received within timeout period.",
-                "esp32_url": esp_url
+                "esp32_url": esp_url,
+                "time_source": "temporary_source",
+                "time_source_label": "Open-Meteo Source (IST - Temporary)",
+                "is_esp32_connected": False
             }
 
     def get_history(self, limit=100, start_date=None, end_date=None, source_filter=None):

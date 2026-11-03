@@ -249,21 +249,60 @@ def api_status():
 def api_time():
     """
     Returns high-precision, real-time Indian Standard Time for Ramachandra College
-    of Engineering, Vatluru, Eluru with zero cache lag or drift.
+    of Engineering, Vatluru, Eluru.
+    When ESP32 physical sensor is connected, time and date are taken directly from the ESP32 hardware.
+    When ESP32 is offline or disconnected, time and date are temporarily taken from
+    the Open-Meteo meteorological / server IST source.
     """
     ist_tz = timezone(timedelta(hours=5, minutes=30))
     now_ist = datetime.now(ist_tz)
     now_epoch = time.time()
+
+    sensor_status = sensor_service.get_latest_status()
+    is_esp32_connected = bool(sensor_status.get("is_online", False) and not sensor_status.get("is_simulated", False))
+
+    if is_esp32_connected and sensor_service.last_physical_reading:
+        reading = sensor_service.last_physical_reading
+        reading_ts = reading.get("timestamp")
+        recorded_at = reading.get("recorded_at") or now_epoch
+        elapsed = max(0.0, now_epoch - recorded_at)
+
+        try:
+            if reading_ts:
+                dt_reading = datetime.strptime(reading_ts, "%Y-%m-%d %H:%M:%S").replace(tzinfo=ist_tz)
+                sensor_now = dt_reading + timedelta(seconds=elapsed)
+            else:
+                sensor_now = now_ist
+        except Exception:
+            sensor_now = now_ist
+
+        time_source_type = "esp32_sensor"
+        time_source_label = "ESP32 Sensor Hardware"
+        time_source_detail = f"Synchronized directly with physical ESP32 sensor hardware ({reading.get('device_id', 'ESP32')})"
+        current_time_dt = sensor_now
+        current_epoch = sensor_now.timestamp()
+    else:
+        time_source_type = "temporary_source"
+        time_source_label = "Open-Meteo Source (IST - Temporary)"
+        time_source_detail = "Awaiting physical ESP32 connection. Temporarily using Open-Meteo Meteorological Reference Source (IST)"
+        current_time_dt = now_ist
+        current_epoch = now_epoch
+
     return jsonify({
-        "timestamp": now_epoch,
-        "ist_iso": now_ist.isoformat(),
-        "time": now_ist.strftime("%I:%M:%S %p"),
-        "time_short": now_ist.strftime("%I:%M %p"),
-        "date": now_ist.strftime("%d %B %Y").upper(),
-        "weekday": now_ist.strftime("%A").upper(),
-        "full_date": now_ist.strftime("%A, %d %B %Y").upper(),
+        "timestamp": current_epoch,
+        "ist_iso": current_time_dt.isoformat(),
+        "time": current_time_dt.strftime("%I:%M:%S %p"),
+        "time_short": current_time_dt.strftime("%I:%M %p"),
+        "date": current_time_dt.strftime("%d %B %Y").upper(),
+        "weekday": current_time_dt.strftime("%A").upper(),
+        "full_date": current_time_dt.strftime("%A, %d %B %Y").upper(),
         "timezone": "Asia/Kolkata (IST, UTC+5:30)",
-        "location": "Ramachandra College of Engineering, Vatluru, Eluru, AP"
+        "location": "Ramachandra College of Engineering, Vatluru, Eluru, AP",
+        "time_source": time_source_type,
+        "time_source_label": time_source_label,
+        "time_source_detail": time_source_detail,
+        "is_esp32_connected": is_esp32_connected,
+        "is_temporary_fallback": not is_esp32_connected
     })
 
 
@@ -527,17 +566,42 @@ def api_display_current():
     now_ist = datetime.now(ist_tz)
     now_epoch = time.time()
 
+    is_physical = bool(sensor_info.get("is_online", False) and not sensor_info.get("is_simulated", False))
+    time_source = "esp32_sensor" if is_physical else "temporary_source"
+    time_source_label = "ESP32 Sensor Hardware" if is_physical else "Open-Meteo Source (IST - Temporary)"
+
+    if is_physical and sensor_service.last_physical_reading:
+        reading = sensor_service.last_physical_reading
+        reading_ts = reading.get("timestamp")
+        recorded_at = reading.get("recorded_at") or now_epoch
+        elapsed = max(0.0, now_epoch - recorded_at)
+        try:
+            if reading_ts:
+                dt_reading = datetime.strptime(reading_ts, "%Y-%m-%d %H:%M:%S").replace(tzinfo=ist_tz)
+                current_time_dt = dt_reading + timedelta(seconds=elapsed)
+            else:
+                current_time_dt = now_ist
+        except Exception:
+            current_time_dt = now_ist
+        current_epoch = current_time_dt.timestamp()
+    else:
+        current_time_dt = now_ist
+        current_epoch = now_epoch
+
     return jsonify({
-        "timestamp": now_ist.strftime("%Y-%m-%d %H:%M:%S"),
-        "current_timestamp": now_epoch,
-        "open_meteo_date": now_ist.strftime("%d %B %Y").upper(),
-        "open_meteo_full_date": now_ist.strftime("%A, %d %B %Y").upper(),
-        "open_meteo_time": now_ist.strftime("%I:%M:%S %p"),
-        "open_meteo_time_short": now_ist.strftime("%I:%M %p"),
-        "open_meteo_timestamp": now_epoch,
+        "timestamp": current_time_dt.strftime("%Y-%m-%d %H:%M:%S"),
+        "current_timestamp": current_epoch,
+        "time_source": time_source,
+        "time_source_label": time_source_label,
+        "is_esp32_connected": is_physical,
+        "open_meteo_date": current_time_dt.strftime("%d %B %Y").upper(),
+        "open_meteo_full_date": current_time_dt.strftime("%A, %d %B %Y").upper(),
+        "open_meteo_time": current_time_dt.strftime("%I:%M:%S %p"),
+        "open_meteo_time_short": current_time_dt.strftime("%I:%M %p"),
+        "open_meteo_timestamp": current_epoch,
         "config": config_info["config"],
         "is_published": config_info["is_published"],
-        "physical_sensor_connected": sensor_info.get("is_online", False) and not sensor_info.get("is_simulated", False),
+        "physical_sensor_connected": is_physical,
         "sensor": sensor_payload,
         "weather": {
             "open_meteo_date": weather_info.get("open_meteo_date"),

@@ -229,6 +229,37 @@ class TestAPI(unittest.TestCase):
         self.assertIn("date", data)
         self.assertIn("Asia/Kolkata", data["timezone"])
         self.assertIn("Vatluru, Eluru", data["location"])
+        self.assertIn("time_source", data)
+        self.assertIn("time_source_label", data)
+
+    def test_clock_source_switching_with_esp32_hardware(self):
+        """Verifies dynamic switching of time source between temporary fallback and ESP32 hardware."""
+        # 1. Ingest physical sensor reading to simulate ESP32 connection
+        ingest_res = self.client.post(
+            "/api/sensor-data",
+            headers={"X-API-KEY": SENSOR_API_KEY},
+            json={
+                "temperature": 28.5,
+                "humidity": 62.0,
+                "device_id": "ESP32-HARDWARE-TEST"
+            }
+        )
+        self.assertEqual(ingest_res.status_code, 201)
+
+        # 2. Check /api/time reflects ESP32 hardware source
+        time_res = self.client.get("/api/time")
+        self.assertEqual(time_res.status_code, 200)
+        time_data = time_res.get_json()
+        self.assertEqual(time_data["time_source"], "esp32_sensor")
+        self.assertEqual(time_data["is_esp32_connected"], True)
+        self.assertIn("ESP32 Sensor", time_data["time_source_label"])
+
+        # 3. Check /api/display/current reflects ESP32 connection & time source
+        disp_res = self.client.get("/api/display/current")
+        self.assertEqual(disp_res.status_code, 200)
+        disp_data = disp_res.get_json()
+        self.assertEqual(disp_data["time_source"], "esp32_sensor")
+        self.assertEqual(disp_data["physical_sensor_connected"], True)
 
 
 if __name__ == "__main__":

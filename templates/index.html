@@ -155,7 +155,7 @@
               <div class="clock-time" id="istLiveTime"></div>
               <div class="clock-date" id="istLiveDate"></div>
             </div>
-            <span class="ist-badge" id="istClockSourceBadge">OPEN-METEO IST</span>
+            <span class="ist-badge" id="istClockSourceBadge">OPEN-METEO IST (TEMP)</span>
           </div>
 
           <!-- Quick Refresh Button -->
@@ -1125,6 +1125,58 @@
             </div>
           </div>
 
+          <!-- ESP32 Hardware Connection & Live Telemetry Panel (DATA & HARDWARE) -->
+          <div class="card mb-4" id="esp32HardwareStatusCard" style="border-left: 4px solid #10B981;">
+            <div class="card-header">
+              <div class="card-title">
+                <i class="fa-solid fa-microchip text-accent"></i> ESP32 Hardware Connection &amp; Live Telemetry
+              </div>
+              <span class="badge" id="esp32HistoryConnBadge" style="background: rgba(16, 185, 129, 0.15); color: #10B981; border: 1px solid #10B981;">
+                <i class="fa-solid fa-circle-check"></i> Physical Online
+              </span>
+            </div>
+            <div class="card-body">
+              <div class="node-status-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 0.5rem;">
+                <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-color, #1e293b); border-radius: 8px; padding: 1rem;">
+                  <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted, #94a3b8); margin-bottom: 0.35rem; font-weight: 600;">ESP32 Connection Status</div>
+                  <div id="esp32HistoryConnState" style="font-size: 1.05rem; font-weight: 700; color: #10B981;">
+                    <i class="fa-solid fa-circle-check"></i> Connected (Physical)
+                  </div>
+                  <div id="esp32HistoryDevId" style="font-size: 0.8rem; color: var(--text-muted, #94a3b8); margin-top: 0.35rem; font-family: monospace;">Device: ESP32-RCE-01</div>
+                </div>
+
+                <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-color, #1e293b); border-radius: 8px; padding: 1rem;">
+                  <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted, #94a3b8); margin-bottom: 0.35rem; font-weight: 600;">ESP32 Sensor Telemetry</div>
+                  <div style="font-size: 1.05rem; font-weight: 700; font-family: monospace;">
+                    <span id="esp32HistoryLiveTemp" style="color: #F59E0B;">--.-°C</span> &nbsp;|&nbsp; 
+                    <span id="esp32HistoryLiveHum" style="color: #38BDF8;">--.-%</span>
+                  </div>
+                  <div id="esp32HistoryLastHeard" style="font-size: 0.8rem; color: var(--text-muted, #94a3b8); margin-top: 0.35rem;">Last telemetry: Syncing...</div>
+                </div>
+
+                <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-color, #1e293b); border-radius: 8px; padding: 1rem;">
+                  <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted, #94a3b8); margin-bottom: 0.35rem; font-weight: 600;">Active Time &amp; Date Source</div>
+                  <div id="esp32HistoryTimeSource" style="font-size: 1.05rem; font-weight: 700; color: #10B981;">
+                    ESP32 Sensor Hardware
+                  </div>
+                  <div id="esp32HistoryTimeNote" style="font-size: 0.8rem; color: var(--text-muted, #94a3b8); margin-top: 0.35rem;">
+                    Hardware RTC / Sensor Ingestion
+                  </div>
+                </div>
+
+                <div style="background: rgba(255, 255, 255, 0.04); border: 1px solid var(--border-color, #1e293b); border-radius: 8px; padding: 1rem; display: flex; flex-direction: column; justify-content: space-between;">
+                  <div>
+                    <div style="font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted, #94a3b8); margin-bottom: 0.35rem; font-weight: 600;">ESP32 Node Target URL</div>
+                    <div class="font-mono text-accent" style="font-size: 0.85rem; word-break: break-all;">http://192.168.68.72</div>
+                  </div>
+                  <button class="btn btn-sm btn-outline mt-2" id="btnPingEsp32FromHistory" style="align-self: flex-start;">
+                    <i class="fa-solid fa-tower-broadcast"></i> Ping ESP32
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- History Filters -->
           <div class="card mb-4">
             <div class="card-body">
@@ -1181,6 +1233,8 @@
                     <tr>
                       <th>ID</th>
                       <th>Timestamp (IST)</th>
+                      <th>ESP32 Connection</th>
+                      <th>ESP32 Sensor Data</th>
                       <th>Sensor Temp</th>
                       <th>Sensor Humidity</th>
                       <th>Device ID</th>
@@ -1193,7 +1247,7 @@
                   </thead>
                   <tbody id="historyTableBody">
                     <tr>
-                      <td colspan="10" class="text-center py-4 text-muted">
+                      <td colspan="12" class="text-center py-4 text-muted">
                         <i class="fa-solid fa-spinner fa-spin"></i> Loading historical observations...
                       </td>
                     </tr>
