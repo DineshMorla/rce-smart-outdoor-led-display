@@ -358,12 +358,12 @@
                     <div class="replica-announcement-content-block">
                       <div class="replica-announcement-meta-row">
                         <span class="replica-announcement-cat">CAMPUS ANNOUNCEMENTS</span>
-                        <span class="replica-event-tag" id="miniLedMainTitleNotice">ADMISSIONS OPEN 2026</span>
-                        <span class="replica-secondary-pill" id="miniLedSecondaryNotice"><i class="fa-solid fa-shield-halved"></i> <span id="miniLedSecondaryText">Speed Limit 20 km/h</span></span>
+                        <span class="replica-event-tag" id="miniLedMainTitleNotice">{{ display_config.main_title if display_config and display_config.main_title else 'ADMISSIONS OPEN 2026' }}</span>
+                        <span class="replica-secondary-pill" id="miniLedSecondaryNotice"><i class="fa-solid fa-shield-halved"></i> <span id="miniLedSecondaryText">{{ display_config.secondary_message if display_config and display_config.secondary_message else 'Campus Speed Limit 20 km/h | Drive Safely' }}</span></span>
                       </div>
                       <div class="replica-announcement-track">
                         <div class="replica-announcement-content" id="miniLedTicker">
-                          Admissions Open for B.Tech / M.Tech / MBA | N°C 'A' Grade Accredited Campus
+                          {{ display_config.announcement_text if display_config and display_config.announcement_text else "Admissions Open for B.Tech / M.Tech / MBA | NAAC 'A' Grade Accredited Campus" }}
                         </div>
                       </div>
                     </div>
@@ -780,12 +780,12 @@
                     <div class="replica-announcement-content-block">
                       <div class="replica-announcement-meta-row">
                         <span class="replica-announcement-cat">CAMPUS ANNOUNCEMENTS</span>
-                        <span class="replica-event-tag" id="ledPreviewMainTitleNotice">ADMISSIONS OPEN 2026</span>
-                        <span class="replica-secondary-pill" id="ledPreviewSecondaryNotice"><i class="fa-solid fa-shield-halved"></i> <span id="ledPreviewSecondaryText">Campus Speed Limit 20 km/h | Drive Safely</span></span>
+                        <span class="replica-event-tag" id="ledPreviewMainTitleNotice">{{ display_config.main_title if display_config and display_config.main_title else 'ADMISSIONS OPEN 2026' }}</span>
+                        <span class="replica-secondary-pill" id="ledPreviewSecondaryNotice"><i class="fa-solid fa-shield-halved"></i> <span id="ledPreviewSecondaryText">{{ display_config.secondary_message if display_config and display_config.secondary_message else 'Campus Speed Limit 20 km/h | Drive Safely' }}</span></span>
                       </div>
                       <div class="replica-announcement-track">
                         <div class="replica-announcement-content" id="ledPreviewAnnouncement">
-                          Admissions Open for B.Tech / M.Tech / MBA | N°C 'A' Grade Accredited Campus
+                          {{ display_config.announcement_text if display_config and display_config.announcement_text else "Admissions Open for B.Tech / M.Tech / MBA | NAAC 'A' Grade Accredited Campus" }}
                         </div>
                       </div>
                     </div>
@@ -816,28 +816,28 @@
                 <div class="form-row">
                   <div class="form-group col-6">
                     <label for="cfgCollegeName">College Name / Banner</label>
-                    <input type="text" id="cfgCollegeName" class="form-control" maxlength="60" value="RAM°CHANDR°COLLEGE OF ENGINEERING">
+                    <input type="text" id="cfgCollegeName" class="form-control" maxlength="60" value="{{ display_config.college_name if display_config and display_config.college_name else 'RAMACHANDRA COLLEGE OF ENGINEERING' }}">
                   </div>
                   <div class="form-group col-6">
                     <label for="cfgHeading">Display Sub-Heading</label>
-                    <input type="text" id="cfgHeading" class="form-control" maxlength="60" value="SMART CAMPUS INFORMATION DISPLAY">
+                    <input type="text" id="cfgHeading" class="form-control" maxlength="60" value="{{ display_config.heading if display_config and display_config.heading else 'SMART CAMPUS INFORMATION DISPLAY' }}">
                   </div>
                 </div>
 
                 <div class="form-row">
                   <div class="form-group col-6">
                     <label for="cfgMainTitle">Main Title Notice</label>
-                    <input type="text" id="cfgMainTitle" class="form-control" maxlength="80" value="WELCOME TO RCE CAMPUS">
+                    <input type="text" id="cfgMainTitle" class="form-control" maxlength="80" value="{{ display_config.main_title if display_config and display_config.main_title else 'ADMISSIONS OPEN 2026' }}">
                   </div>
                   <div class="form-group col-6">
                     <label for="cfgSecondaryMessage">Secondary Message / Safety Notice</label>
-                    <input type="text" id="cfgSecondaryMessage" class="form-control" maxlength="100" value="Campus Speed Limit 20 km/h | Drive Safely">
+                    <input type="text" id="cfgSecondaryMessage" class="form-control" maxlength="100" value="{{ display_config.secondary_message if display_config and display_config.secondary_message else 'Campus Speed Limit 20 km/h | Drive Safely' }}">
                   </div>
                 </div>
 
                 <div class="form-group">
                   <label for="cfgAnnouncementText">Primary Announcement Text (Scrolling)</label>
-                  <textarea id="cfgAnnouncementText" class="form-control" rows="2" maxlength="300">Admissions Open for B.Tech / M.Tech / MBA | N°C 'A' Grade Accredited Campus</textarea>
+                  <textarea id="cfgAnnouncementText" class="form-control" rows="2" maxlength="300">{{ display_config.announcement_text if display_config and display_config.announcement_text else "Admissions Open for B.Tech / M.Tech / MBA | NAAC 'A' Grade Accredited Campus" }}</textarea>
                 </div>
 
                 <div class="form-row mb-3">
@@ -1432,10 +1432,10 @@
                 </div>
 
                 <div class="form-group mt-3" style="padding-top: 0.5rem; border-top: 1px dashed var(--border-color);">
-                  <label class="toggle-checkbox">
-                    <input type="checkbox" id="syncThemeWithLedScreen" checked>
-                    <span><strong>Synchronize with Outdoor LED Screen Display</strong> (automatically applies customized colors to LED Screen Management and Live Outdoor Screen)</span>
-                  </label>
+                  <div class="text-muted" style="font-size: 0.85rem; display: flex; align-items: center; gap: 0.5rem;">
+                    <i class="fa-solid fa-circle-info text-info"></i>
+                    <span>Appearance &amp; Theme settings apply strictly to the administrative portal interface. Outdoor LED display colors and notifications are managed independently in LED Screen Management.</span>
+                  </div>
                 </div>
 
                 <div class="form-actions-toolbar" style="display: flex; gap: 0.8rem; align-items: center; flex-wrap: wrap;">

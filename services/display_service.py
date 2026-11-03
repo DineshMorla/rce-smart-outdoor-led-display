@@ -272,8 +272,8 @@ class DisplayService:
 
                 # Bidirectional coordination: update or insert active announcement in announcements table
                 if "main_title" in updated_fields or "announcement_text" in updated_fields:
-                    new_title = current.get("main_title") or "CAMPUS ANNOUNCEMENT"
-                    new_content = current.get("announcement_text") or "Campus Information"
+                    new_title = current.get("main_title") or "ADMISSIONS OPEN 2026"
+                    new_content = current.get("announcement_text") or "Admissions Open for B.Tech / M.Tech / MBA | NAAC 'A' Grade Accredited Campus"
                     cursor.execute("SELECT id FROM announcements WHERE is_active = 1 ORDER BY display_order ASC, id DESC LIMIT 1")
                     active_row = cursor.fetchone()
                     if active_row:

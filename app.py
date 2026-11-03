@@ -119,10 +119,12 @@ def login_required(f):
 def dashboard():
     """Renders the main responsive IoT administrative dashboard."""
     theme_info = theme_service.get_theme()
+    config_info = display_service.get_config()
     return render_template(
         "index.html",
         username=session.get("username", "Administrator"),
-        theme=theme_info["theme"]
+        theme=theme_info["theme"],
+        display_config=config_info.get("config", {})
     )
 
 

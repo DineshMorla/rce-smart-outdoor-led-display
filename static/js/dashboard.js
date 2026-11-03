@@ -767,6 +767,34 @@ function initDisplayManagement() {
     updateLiveDisplayPreview();
   }
 
+  // Debounced auto-save timer ensuring all headline/message/color edits persist permanently to server database
+  let displayAutoSaveTimer = null;
+  function triggerDisplayAutoSave() {
+    clearTimeout(displayAutoSaveTimer);
+    displayAutoSaveTimer = setTimeout(async () => {
+      const payload = collectDisplayFormData();
+      payload._user_saved = true;
+      saveDisplayToStorage(payload);
+      try {
+        const res = await fetch('/api/display-config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (res.ok) {
+          AppState.isDisplayFormDirty = false;
+          const statePill = document.getElementById('displayStatePill');
+          if (statePill) {
+            statePill.className = 'status-pill online';
+            statePill.innerHTML = '<i class="fa-solid fa-check"></i> SAVED';
+          }
+        }
+      } catch (e) {
+        console.debug('Display auto-save tick error:', e);
+      }
+    }, 700);
+  }
+
   // Real-time two-way synchronization on input without losing user typing
   const inputs = [
     'cfgCollegeName', 'cfgHeading', 'cfgMainTitle', 'cfgSecondaryMessage',
@@ -782,8 +810,8 @@ function initDisplayManagement() {
       el.addEventListener('input', () => {
         AppState.isDisplayFormDirty = true;
         updateLiveDisplayPreview();
-        // Immediately persist current color changes so browser refresh never resets them
         saveDisplayToStorage(collectDisplayFormData());
+        triggerDisplayAutoSave();
         const statePill = document.getElementById('displayStatePill');
         if (statePill) {
           statePill.className = 'status-pill pending';
@@ -805,6 +833,7 @@ function initDisplayManagement() {
         AppState.isDisplayFormDirty = true;
         updateLiveDisplayPreview();
         saveDisplayToStorage(collectDisplayFormData());
+        triggerDisplayAutoSave();
         const statePill = document.getElementById('displayStatePill');
         if (statePill) {
           statePill.className = 'status-pill pending';
@@ -858,6 +887,7 @@ function initDisplayManagement() {
         AppState.isDisplayFormDirty = true;
         updateLiveDisplayPreview();
         saveDisplayToStorage(collectDisplayFormData());
+        triggerDisplayAutoSave();
       });
     }
   });
@@ -872,16 +902,12 @@ async function fetchDisplayConfig(force = false) {
     if (!res.ok) return;
     const data = await res.json();
     
-    // Check if user has saved custom colors in localStorage
-    const cachedCfg = loadDisplayFromStorage();
-    let finalConfig = data.config || {};
-    
-    if (cachedCfg) {
-      // Retain user's custom colors so server defaults never wipe them out on reload
-      finalConfig = { ...finalConfig, ...cachedCfg };
-    }
+    // Server database is the authoritative source of truth
+    const serverConfig = data.config || {};
+    let finalConfig = { ...serverConfig };
     
     AppState.displayConfig = finalConfig;
+    saveDisplayToStorage(finalConfig);
 
     // Protect user typing: Never overwrite form inputs if user is currently focused or has modified fields
     const activeEl = document.activeElement;
@@ -1686,12 +1712,7 @@ function initAppearance() {
       document.documentElement.setAttribute('data-theme', 'custom');
       document.querySelectorAll('.theme-preset-card').forEach(c => c.classList.remove('active'));
 
-      const syncWithLed = document.getElementById('syncThemeWithLedScreen')?.checked;
-      if (syncWithLed && item.cfgTarget) {
-        setVal(item.cfgTarget, el.value);
-        AppState.isDisplayFormDirty = true;
-        updateLiveDisplayPreview();
-      }
+// Appearance & Theme palettes strictly style dashboard UI; outdoor LED screen is independent
     });
   });
 
@@ -1860,13 +1881,7 @@ async function applyThemePreset(presetId) {
     if (hexAccent) hexAccent.textContent = meta.dash_accent.toUpperCase();
   }
 
-  const syncWithLed = document.getElementById('syncThemeWithLedScreen')?.checked;
-  if (syncWithLed && meta) {
-    setVal('cfgBgColor', meta.dash_bg);
-    setVal('cfgTextColor', meta.dash_text);
-    setVal('cfgAccentColor', meta.dash_accent);
-    updateLiveDisplayPreview();
-  }
+// Theme presets strictly customize dashboard UI colors without modifying outdoor LED screen
 
   showToast(`Applied "${presetId.replace('_', ' ').toUpperCase()}" theme preset`, 'success');
 
@@ -1896,7 +1911,6 @@ async function saveCustomTheme() {
     preset_id: 'custom'
   };
 
-  const syncWithLed = document.getElementById('syncThemeWithLedScreen')?.checked;
 
   try {
     localStorage.setItem(STORAGE_KEYS.ACTIVE_THEME, JSON.stringify(theme));
@@ -1922,13 +1936,7 @@ async function saveCustomTheme() {
       });
       document.querySelectorAll('.theme-preset-card').forEach(card => card.classList.remove('active'));
 
-      if (syncWithLed) {
-        setVal('cfgBgColor', theme.dash_bg);
-        setVal('cfgTextColor', theme.dash_text);
-        setVal('cfgAccentColor', theme.dash_accent);
-        updateLiveDisplayPreview();
-        await saveDisplayDraft();
-      }
+// Custom theme saves exclusively to dashboard appearance
 
       showToast('Custom color palette saved permanently!', 'success');
       const btn = document.getElementById('btnSaveCustomTheme');
