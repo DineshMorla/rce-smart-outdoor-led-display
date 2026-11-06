@@ -2422,13 +2422,6 @@ pre {
   animation: announcementScroll var(--led-scroll-duration, 24s) linear infinite;
   text-align: var(--led-align, center);
 }
-}
-
-@media (max-width: 900px) {
-  .replica-cards-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
 
 @media (max-width: 900px) {
   .replica-cards-grid {

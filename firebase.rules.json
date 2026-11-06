@@ -2,11 +2,8 @@
   "rules": {
     "sensors": {
       "current": {
-        // Authenticated dashboard administrator and ESP32 node can read current sensor readings
         ".read": "auth != null",
-        // Only the physical ESP32 device identity (or admin) can write sensor telemetry
         ".write": "auth != null && (auth.uid === 'ESP32_DEVICE_UID_PLACEHOLDER' || auth.uid === 'ADMIN_DASHBOARD_UID_PLACEHOLDER' || auth.token.is_admin === true)",
-        // Strict schema validation for sensor payload
         ".validate": "newData.hasChildren(['temperature', 'humidity', 'date', 'time', 'updatedAt'])",
         "temperature": {
           ".validate": "newData.isNumber() && newData.val() >= -40 && newData.val() <= 85"
@@ -26,11 +23,8 @@
       }
     },
     "display": {
-      // Both the physical ESP32 display board and authenticated admin can read display settings
       ".read": "auth != null",
-      // Only the authenticated administrator can publish / update display settings
       ".write": "auth != null && (auth.uid === 'ADMIN_DASHBOARD_UID_PLACEHOLDER' || auth.token.is_admin === true)",
-      // Validation ensuring required display keys exist
       ".validate": "newData.hasChildren(['announcement', 'backgroundColor', 'textColor', 'displayEnabled'])",
       "announcement": {
         ".validate": "newData.isString() && newData.val().length <= 500"
@@ -47,4 +41,3 @@
     }
   }
 }
-
