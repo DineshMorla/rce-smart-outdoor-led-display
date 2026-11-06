@@ -666,6 +666,13 @@
     <i class="fa-solid fa-expand"></i>
   </button>
 
+  <!-- Firebase Realtime Database SDK (Official Google CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <!-- RCE Firebase Realtime Client Service -->
+  <script src="{{ url_for('static', filename='js/firebase-service.js') }}"></script>
+
   <script>
     /* ==========================================================================
        REAL-TIME LOCATION CLOCK (ASIA/KOLKATA, UTC+5:30)
@@ -941,6 +948,82 @@
 
     syncScreenData();
     setInterval(syncScreenData, 8000);
+
+    // ==========================================================================
+    // Realtime Firebase Listener for Outdoor LED Screen (ESP32 Live Stream)
+    // ==========================================================================
+    if (window.RCEFirebaseService) {
+      window.RCEFirebaseService.init().then(() => {
+        // Live Sensor Telemetry from ESP32 DHT22 & DS3231
+        window.RCEFirebaseService.onSensorData((sensor) => {
+          if (!sensor) return;
+
+          // 1. Live Temperature & Humidity from DHT22
+          if (sensor.temperature !== null && !isNaN(sensor.temperature)) {
+            const el = document.getElementById('valTemp');
+            if (el) el.textContent = sensor.temperature.toFixed(1);
+          }
+          if (sensor.humidity !== null && !isNaN(sensor.humidity)) {
+            const el = document.getElementById('valHum');
+            if (el) el.textContent = Math.round(sensor.humidity);
+          }
+
+          // 2. Date and Time from DS3231 Hardware RTC
+          if (sensor.date) {
+            const elDate = document.getElementById('screenDateText');
+            if (elDate) elDate.textContent = sensor.date.toUpperCase();
+          }
+          if (sensor.time) {
+            const elTime = document.getElementById('screenTimeDigits');
+            if (elTime) elTime.textContent = sensor.time;
+          }
+
+          // 3. Status Bar Indicators
+          const modeEl = document.getElementById('valModeLabel');
+          if (modeEl) {
+            if (sensor.isOutdated) {
+              modeEl.textContent = 'SENSOR TELEMETRY OUTDATED';
+              modeEl.style.color = '#F59E0B';
+            } else {
+              modeEl.textContent = 'FIREBASE REALTIME (ESP32)';
+              modeEl.style.color = '#10B981';
+            }
+          }
+
+          const footerTimeSource = document.getElementById('footerTimeSource');
+          if (footerTimeSource) {
+            footerTimeSource.textContent = 'ESP32 DS3231 RTC (Firebase)';
+            footerTimeSource.style.color = '#10B981';
+          }
+        });
+
+        // Live Display Settings published from Dashboard to Firebase /display
+        window.RCEFirebaseService.onDisplayData((disp) => {
+          if (!disp) return;
+
+          if (disp.announcement) {
+            const annBody = document.getElementById('valAnnBody');
+            if (annBody) annBody.textContent = disp.announcement;
+          }
+          if (disp.backgroundColor) {
+            document.documentElement.style.setProperty('--bg-canvas', disp.backgroundColor);
+          }
+          if (disp.textColor) {
+            document.documentElement.style.setProperty('--text-main', disp.textColor);
+          }
+          if (disp.displayEnabled === false) {
+            document.getElementById('screenCanvas')?.classList.add('screen-disabled-mode');
+            const modeEl = document.getElementById('valModeLabel');
+            if (modeEl) {
+              modeEl.textContent = 'DISPLAY PAUSED (OFF)';
+              modeEl.style.color = '#EF4444';
+            }
+          } else {
+            document.getElementById('screenCanvas')?.classList.remove('screen-disabled-mode');
+          }
+        });
+      });
+    }
 
     function toggleFullscreen() {
       if (!document.fullscreenElement) {

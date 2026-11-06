@@ -158,6 +158,12 @@
             <span class="ist-badge" id="istClockSourceBadge">OPEN-METEO IST (TEMP)</span>
           </div>
 
+          <!-- Firebase Realtime Database Status Pill -->
+          <div class="firebase-status-pill" id="firebaseStatusPill" title="Firebase Realtime Database (Singapore asia-southeast1)">
+            <span class="firebase-status-dot" id="firebaseStatusDot"></span>
+            <span id="firebaseStatusLabel">FIREBASE: CONNECTING</span>
+          </div>
+
           <!-- Quick Refresh Button -->
           <button class="btn-header-action" id="btnGlobalRefresh" title="Refresh Live Data">
             <i class="fa-solid fa-rotate" id="globalRefreshIcon"></i>
@@ -178,6 +184,17 @@
 
       <!-- Main Scrollable Content Container -->
       <main class="content-body">
+
+        <!-- Outdated Sensor Reading Warning Banner -->
+        <div class="system-alert-banner warning" id="sensorOutdatedAlert" style="display: none; background: rgba(245, 158, 11, 0.15); border-left: 4px solid #F59E0B; margin-bottom: 1.25rem;">
+          <div class="alert-content">
+            <i class="fa-solid fa-triangle-exclamation" style="color: #F59E0B;"></i>
+            <span><strong>Campus Sensor Notice:</strong> Telemetry was received <span id="sensorOutdatedAge">over 5 minutes ago</span>. Showing last recorded physical readings from DHT22.</span>
+          </div>
+          <div class="alert-actions">
+            <button class="btn btn-xs btn-outline" id="btnDismissOutdatedAlert">Dismiss</button>
+          </div>
+        </div>
 
         <!-- ================================================================= -->
         <!-- 1. OVERVIEW SECTION                                               -->
@@ -413,6 +430,16 @@
                   <div class="status-summary-item">
                     <span class="item-title">Sensor Last Heard</span>
                     <span class="item-value" id="statusLastHeard">Just now</span>
+                  </div>
+                  <div class="status-summary-item">
+                    <span class="item-title">Firebase Realtime DB</span>
+                    <span class="item-badge" id="nodeStatusFirebaseBadge" style="background: rgba(245, 158, 11, 0.15); color: #F59E0B; border: 1px solid #F59E0B;">
+                      <i class="fa-solid fa-spinner fa-spin"></i> Connecting...
+                    </span>
+                  </div>
+                  <div class="status-summary-item">
+                    <span class="item-title">Firebase RTDB Paths</span>
+                    <span class="item-value font-mono text-accent" style="font-size: 0.78rem;">/sensors/current &bull; /display</span>
                   </div>
                   <div class="status-summary-item">
                     <span class="item-title">Weather API Source</span>
@@ -877,6 +904,10 @@
                   <label class="toggle-checkbox">
                     <input type="checkbox" id="cfgShowAnnouncement" checked>
                     <span>Scrolling Announcement</span>
+                  </label>
+                  <label class="toggle-checkbox" style="border: 1px solid rgba(16, 185, 129, 0.4); padding: 0.35rem 0.6rem; border-radius: 6px; background: rgba(16, 185, 129, 0.08);">
+                    <input type="checkbox" id="cfgDisplayEnabled" checked>
+                    <span style="font-weight: 700; color: #10B981;"><i class="fa-solid fa-power-off"></i> LED Display Power (ON)</span>
                   </label>
                 </div>
 
@@ -1810,6 +1841,13 @@ void loop() {
 
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Firebase Realtime Database SDK (Official Google CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <!-- RCE Firebase Realtime Client Service -->
+  <script src="{{ url_for('static', filename='js/firebase-service.js') }}"></script>
 
   <!-- Custom Application JavaScript -->
   <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>

@@ -618,6 +618,40 @@ body {
   border-radius: var(--radius-md);
 }
 
+.firebase-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-md);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-main);
+  transition: all 0.25s ease;
+}
+
+.firebase-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #F59E0B;
+  box-shadow: 0 0 8px #F59E0B;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.firebase-status-dot.online {
+  background: #10B981;
+  box-shadow: 0 0 8px #10B981;
+}
+
+.firebase-status-dot.offline {
+  background: #EF4444;
+  box-shadow: 0 0 8px #EF4444;
+}
+
 .clock-icon {
   font-size: 1.25rem;
   color: var(--color-accent);

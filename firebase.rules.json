@@ -1,0 +1,50 @@
+{
+  "rules": {
+    "sensors": {
+      "current": {
+        // Authenticated dashboard administrator and ESP32 node can read current sensor readings
+        ".read": "auth != null",
+        // Only the physical ESP32 device identity (or admin) can write sensor telemetry
+        ".write": "auth != null && (auth.uid === 'ESP32_DEVICE_UID_PLACEHOLDER' || auth.uid === 'ADMIN_DASHBOARD_UID_PLACEHOLDER' || auth.token.is_admin === true)",
+        // Strict schema validation for sensor payload
+        ".validate": "newData.hasChildren(['temperature', 'humidity', 'date', 'time', 'updatedAt'])",
+        "temperature": {
+          ".validate": "newData.isNumber() && newData.val() >= -40 && newData.val() <= 85"
+        },
+        "humidity": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+        },
+        "date": {
+          ".validate": "newData.isString() && newData.val().length >= 8"
+        },
+        "time": {
+          ".validate": "newData.isString() && newData.val().length >= 5"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "display": {
+      // Both the physical ESP32 display board and authenticated admin can read display settings
+      ".read": "auth != null",
+      // Only the authenticated administrator can publish / update display settings
+      ".write": "auth != null && (auth.uid === 'ADMIN_DASHBOARD_UID_PLACEHOLDER' || auth.token.is_admin === true)",
+      // Validation ensuring required display keys exist
+      ".validate": "newData.hasChildren(['announcement', 'backgroundColor', 'textColor', 'displayEnabled'])",
+      "announcement": {
+        ".validate": "newData.isString() && newData.val().length <= 500"
+      },
+      "backgroundColor": {
+        ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"
+      },
+      "textColor": {
+        ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"
+      },
+      "displayEnabled": {
+        ".validate": "newData.isBoolean()"
+      }
+    }
+  }
+}
+

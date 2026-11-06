@@ -238,6 +238,53 @@ def api_status():
             "hardware_target": display_info.get("hardware_target"),
             "esp32_url": display_info.get("esp32_url"),
             "status_notice": display_info["status_notice"]
+        },
+        "firebase": {
+            "project_id": os.getenv("FIREBASE_PROJECT_ID", "rce-smart-campus"),
+            "region": "asia-southeast1 (Singapore)",
+            "database_url": os.getenv("FIREBASE_DATABASE_URL", "https://rce-smart-campus-default-rtdb.asia-southeast1.firebasedatabase.app"),
+            "is_configured": bool(os.getenv("FIREBASE_API_KEY"))
+        }
+    })
+
+
+# ------------------------------------------------------------------------------
+# Firebase Realtime Database Public Web Configuration
+# ------------------------------------------------------------------------------
+@app.route("/api/firebase-config", methods=["GET"])
+def api_firebase_config():
+    """
+    Exposes public Firebase Web SDK configuration loaded safely from
+    environment variables. Does NOT expose administrative credentials or tokens.
+    """
+    api_key = os.getenv("FIREBASE_API_KEY", "").strip()
+    database_url = os.getenv(
+        "FIREBASE_DATABASE_URL",
+        "https://rce-smart-campus-default-rtdb.asia-southeast1.firebasedatabase.app"
+    ).strip()
+    project_id = os.getenv("FIREBASE_PROJECT_ID", "rce-smart-campus").strip()
+    auth_domain = os.getenv("FIREBASE_AUTH_DOMAIN", f"{project_id}.firebaseapp.com").strip()
+    storage_bucket = os.getenv("FIREBASE_STORAGE_BUCKET", f"{project_id}.appspot.com").strip()
+    messaging_sender_id = os.getenv("FIREBASE_MESSAGING_SENDER_ID", "").strip()
+    app_id = os.getenv("FIREBASE_APP_ID", "").strip()
+
+    is_configured = bool(api_key and database_url and project_id)
+
+    return jsonify({
+        "configured": is_configured,
+        "config": {
+            "apiKey": api_key,
+            "authDomain": auth_domain,
+            "databaseURL": database_url,
+            "projectId": project_id,
+            "storageBucket": storage_bucket,
+            "messagingSenderId": messaging_sender_id,
+            "appId": app_id
+        },
+        "region": "asia-southeast1",
+        "paths": {
+            "sensors": "sensors/current",
+            "display": "display"
         }
     })
 

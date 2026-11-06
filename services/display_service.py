@@ -6,6 +6,7 @@ and hardware communication adapter for outdoor LED sign boards.
 
 import os
 import json
+import time
 import socket
 import logging
 import urllib.parse
@@ -313,6 +314,9 @@ class DisplayService:
         # Transmit via adapter
         hw_success, hw_message = self.hardware_adapter.transmit_to_hardware(transmission_payload)
 
+        # Mirror to Firebase /display for ESP32 and remote clients
+        self._sync_to_firebase_display(config)
+
         with self.lock:
             with self._get_connection() as conn:
                 cursor = conn.cursor()
@@ -346,6 +350,23 @@ class DisplayService:
                 conn.commit()
 
         return self.get_config()
+
+    def _sync_to_firebase_display(self, config: dict):
+        """Optionally mirrors published display settings to Firebase Realtime Database /display path."""
+        db_url = os.getenv("FIREBASE_DATABASE_URL", "").strip().rstrip("/")
+        if not db_url:
+            return
+        try:
+            payload = {
+                "announcement": config.get("announcement_text") or config.get("main_title") or "Welcome to Ramachandra College of Engineering",
+                "backgroundColor": config.get("bg_color") or "#000000",
+                "textColor": config.get("text_color") or "#FFFFFF",
+                "displayEnabled": bool(config.get("show_announcement", True)),
+                "updatedAt": int(time.time() * 1000)
+            }
+            requests.patch(f"{db_url}/display.json", json=payload, timeout=2.0)
+        except Exception as e:
+            logger.debug(f"Firebase REST display sync non-fatal notice: {e}")
 
 
 # Global singleton instance

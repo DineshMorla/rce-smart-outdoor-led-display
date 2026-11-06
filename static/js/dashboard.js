@@ -29,6 +29,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initReports();
   initAppearance();
   initDeviceSettings();
+  initFirebaseIntegration();
 });
 
 /* ==========================================================================
@@ -926,7 +927,7 @@ function initDisplayManagement() {
   // Checkbox toggles
   const toggles = [
     'cfgShowDateTime', 'cfgShowTemp', 'cfgShowHum', 'cfgShowRain',
-    'cfgShowWeatherIcon', 'cfgShowAnnouncement'
+    'cfgShowWeatherIcon', 'cfgShowAnnouncement', 'cfgDisplayEnabled'
   ];
   toggles.forEach(id => {
     const el = document.getElementById(id);
@@ -1059,6 +1060,7 @@ function populateDisplayForm(cfg) {
   setCheck('cfgShowRain', cfg.show_rain_prob);
   setCheck('cfgShowWeatherIcon', cfg.show_weather_icon);
   setCheck('cfgShowAnnouncement', cfg.show_announcement);
+  setCheck('cfgDisplayEnabled', cfg.display_enabled !== false && cfg.displayEnabled !== false);
 
   setVal('cfgBgColor', cfg.bg_color || '#050b14');
   setVal('cfgTextColor', cfg.text_color || '#00ff66');
@@ -1288,6 +1290,7 @@ function collectDisplayFormData() {
     show_rain_prob: getCheck('cfgShowRain'),
     show_weather_icon: getCheck('cfgShowWeatherIcon'),
     show_announcement: getCheck('cfgShowAnnouncement'),
+    display_enabled: getCheck('cfgDisplayEnabled'),
     bg_color: getVal('cfgBgColor'),
     text_color: getVal('cfgTextColor'),
     accent_color: getVal('cfgAccentColor'),
@@ -1317,6 +1320,7 @@ async function saveDisplayDraft() {
     if (res.ok) {
       AppState.isDisplayFormDirty = false;
       showToast('Display draft saved successfully', 'success');
+      syncDisplayToFirebase();
       const statePill = document.getElementById('displayStatePill');
       if (statePill) {
         statePill.className = 'status-pill pending';
@@ -1410,6 +1414,8 @@ async function publishDisplayConfig() {
     fetchDisplayConfig(true);
     // Synchronize with Announcements table
     loadAnnouncementsTable();
+    // Synchronize to Firebase Realtime Database (/display)
+    syncDisplayToFirebase();
   } catch (err) {
     showToast('Publish error: ' + err.message, 'danger');
   }
@@ -2269,3 +2275,213 @@ function showToast(message, type = 'info') {
   }, 4000);
 }
 
+
+
+/* ==========================================================================
+   12. FIREBASE REALTIME DATABASE INTEGRATION (TWO-WAY HARDWARE TELEMETRY)
+   ========================================================================== */
+function syncDisplayToFirebase() {
+  if (window.RCEFirebaseService && window.RCEFirebaseService.isInitialized) {
+    const announcement = getVal('cfgAnnouncementText') || getVal('cfgMainTitle') || 'Welcome to Ramachandra College of Engineering';
+    const bg = getVal('cfgBgColor') || '#000000';
+    const text = getVal('cfgTextColor') || '#FFFFFF';
+    const enabled = getCheck('cfgDisplayEnabled');
+    const speed = parseInt(getVal('cfgScrollSpeed'), 10) || 5;
+    const accent = getVal('cfgAccentColor') || '#DF5E06';
+
+    window.RCEFirebaseService.saveDisplaySettings({
+      announcement: announcement,
+      backgroundColor: bg,
+      textColor: text,
+      displayEnabled: enabled,
+      scrollSpeed: speed,
+      accentColor: accent
+    }).catch(err => {
+      console.debug('[Firebase] Display sync notice:', err);
+    });
+  }
+}
+
+function initFirebaseIntegration() {
+  const pill = document.getElementById('firebaseStatusPill');
+  const dot = document.getElementById('firebaseStatusDot');
+  const label = document.getElementById('firebaseStatusLabel');
+  const nodeBadge = document.getElementById('nodeStatusFirebaseBadge');
+  const outdatedAlert = document.getElementById('sensorOutdatedAlert');
+  const outdatedAge = document.getElementById('sensorOutdatedAge');
+  const btnDismissOutdated = document.getElementById('btnDismissOutdatedAlert');
+
+  btnDismissOutdated?.addEventListener('click', () => {
+    if (outdatedAlert) outdatedAlert.style.display = 'none';
+  });
+
+  if (!window.RCEFirebaseService) {
+    console.debug('[Firebase] RCEFirebaseService pending initialization.');
+    return;
+  }
+
+  // 1. Connection State Listener
+  window.RCEFirebaseService.onConnectionStateChange((conn) => {
+    if (conn.connected) {
+      if (dot) dot.className = 'firebase-status-dot online';
+      if (label) label.textContent = 'FIREBASE: CONNECTED';
+      if (pill) pill.title = `Firebase Realtime Database Connected (${conn.databaseUrl || 'Singapore'})`;
+      if (nodeBadge) {
+        nodeBadge.className = 'item-badge online';
+        nodeBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Connected (Singapore)';
+      }
+    } else if (conn.state === 'connecting') {
+      if (dot) dot.className = 'firebase-status-dot';
+      if (label) label.textContent = 'FIREBASE: CONNECTING';
+      if (nodeBadge) {
+        nodeBadge.className = 'item-badge simulated';
+        nodeBadge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Connecting...';
+      }
+    } else {
+      if (dot) dot.className = 'firebase-status-dot offline';
+      if (label) label.textContent = 'FIREBASE: OFFLINE';
+      if (pill) pill.title = conn.error ? `Firebase Error: ${conn.error}` : 'Firebase Realtime Database Disconnected';
+      if (nodeBadge) {
+        nodeBadge.className = 'item-badge offline';
+        nodeBadge.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Offline';
+      }
+    }
+  });
+
+  // 2. Realtime Sensor Telemetry Listener (/sensors/current)
+  window.RCEFirebaseService.onSensorData((sensor) => {
+    if (!sensor) {
+      return;
+    }
+
+    // A. Live Temperature & Humidity from DHT22
+    if (sensor.temperature !== null && !isNaN(sensor.temperature)) {
+      const elValTemp = document.getElementById('valTemperature');
+      if (elValTemp) elValTemp.textContent = sensor.temperature.toFixed(1);
+      const miniTemp = document.getElementById('miniLedTemp');
+      if (miniTemp) miniTemp.textContent = `${sensor.temperature.toFixed(1)}°C`;
+      const fullTemp = document.getElementById('ledValTemp');
+      if (fullTemp) fullTemp.textContent = `${sensor.temperature.toFixed(1)}°C`;
+      const espHistTemp = document.getElementById('esp32HistoryLiveTemp');
+      if (espHistTemp) espHistTemp.textContent = `${sensor.temperature.toFixed(1)}°C`;
+      const compPhysTemp = document.getElementById('compPhysTemp');
+      if (compPhysTemp) compPhysTemp.textContent = `${sensor.temperature.toFixed(1)} °C`;
+    }
+
+    if (sensor.humidity !== null && !isNaN(sensor.humidity)) {
+      const elValHum = document.getElementById('valHumidity');
+      if (elValHum) elValHum.textContent = sensor.humidity.toFixed(1);
+      const miniHum = document.getElementById('miniLedHum');
+      if (miniHum) miniHum.textContent = `${sensor.humidity.toFixed(1)}%`;
+      const fullHum = document.getElementById('ledValHum');
+      if (fullHum) fullHum.textContent = `${sensor.humidity.toFixed(1)}%`;
+      const espHistHum = document.getElementById('esp32HistoryLiveHum');
+      if (espHistHum) espHistHum.textContent = `${sensor.humidity.toFixed(1)}%`;
+      const compPhysHum = document.getElementById('compPhysHum');
+      if (compPhysHum) compPhysHum.textContent = `${sensor.humidity.toFixed(1)} %`;
+    }
+
+    // B. Live Date and Time from DS3231 RTC Module
+    if (sensor.time) {
+      const elTime = document.getElementById('istLiveTime');
+      const miniClock = document.getElementById('miniLedClock');
+      const fullClock = document.getElementById('ledPreviewClock');
+      if (elTime) elTime.textContent = sensor.time;
+      if (miniClock) miniClock.textContent = sensor.time;
+      if (fullClock) fullClock.textContent = sensor.time;
+    }
+    if (sensor.date) {
+      const elDate = document.getElementById('istLiveDate');
+      const miniDate = document.getElementById('miniLedDate');
+      const fullDate = document.getElementById('ledPreviewDate');
+      if (elDate) elDate.textContent = sensor.date.toUpperCase();
+      if (miniDate) miniDate.textContent = sensor.date.toUpperCase();
+      if (fullDate) fullDate.textContent = sensor.date.toUpperCase();
+    }
+
+    // C. Source Badges & Time Source Tracking
+    const tagTempSource = document.getElementById('tempSourceTag');
+    const tagHumSource = document.getElementById('humSourceTag');
+    if (tagTempSource) {
+      tagTempSource.className = 'source-tag';
+      tagTempSource.style.background = 'rgba(16, 185, 129, 0.15)';
+      tagTempSource.style.color = '#10B981';
+      tagTempSource.textContent = 'FIREBASE DHT22';
+    }
+    if (tagHumSource) {
+      tagHumSource.className = 'source-tag';
+      tagHumSource.style.background = 'rgba(16, 185, 129, 0.15)';
+      tagHumSource.style.color = '#10B981';
+      tagHumSource.textContent = 'FIREBASE DHT22';
+    }
+
+    const clockBadge = document.getElementById('istClockSourceBadge');
+    if (clockBadge) {
+      clockBadge.textContent = 'ESP32 DS3231 (FIREBASE)';
+      clockBadge.title = 'Date and Time Synchronized with Hardware DS3231 RTC Module via Firebase';
+      clockBadge.style.background = 'rgba(16, 185, 129, 0.2)';
+      clockBadge.style.color = '#10B981';
+      clockBadge.style.borderColor = '#10B981';
+    }
+
+    const espHistTimeSource = document.getElementById('esp32HistoryTimeSource');
+    const espHistTimeNote = document.getElementById('esp32HistoryTimeNote');
+    if (espHistTimeSource) {
+      espHistTimeSource.textContent = 'ESP32 DS3231 RTC Module';
+      espHistTimeSource.style.color = '#10B981';
+    }
+    if (espHistTimeNote) {
+      espHistTimeNote.textContent = 'Hardware RTC synchronized via Firebase';
+    }
+
+    const espHistConnBadge = document.getElementById('esp32HistoryConnBadge');
+    const espHistConnState = document.getElementById('esp32HistoryConnState');
+    if (espHistConnBadge) {
+      espHistConnBadge.style.background = 'rgba(16, 185, 129, 0.15)';
+      espHistConnBadge.style.color = '#10B981';
+      espHistConnBadge.style.borderColor = '#10B981';
+      espHistConnBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Physical Online (Firebase)';
+    }
+    if (espHistConnState) {
+      espHistConnState.style.color = '#10B981';
+      espHistConnState.innerHTML = '<i class="fa-solid fa-circle-check"></i> Connected via Firebase RTDB';
+    }
+
+    // D. Update Timestamps
+    const timeFormatted = sensor.ageSeconds <= 5 ? 'Just now' : `${sensor.ageSeconds}s ago`;
+    const elTempUpdate = document.getElementById('tempUpdateTime');
+    const statusLastHeard = document.getElementById('statusLastHeard');
+    const espHistLastHeard = document.getElementById('esp32HistoryLastHeard');
+    if (elTempUpdate) elTempUpdate.textContent = timeFormatted;
+    if (statusLastHeard) statusLastHeard.textContent = timeFormatted;
+    if (espHistLastHeard) espHistLastHeard.textContent = `Last telemetry: ${timeFormatted}`;
+
+    // E. Outdated Warning Banner Check
+    if (sensor.isOutdated) {
+      if (outdatedAlert) outdatedAlert.style.display = 'flex';
+      if (outdatedAge) {
+        const mins = Math.max(5, Math.round(sensor.ageSeconds / 60));
+        outdatedAge.textContent = `${mins} minutes ago`;
+      }
+    } else {
+      if (outdatedAlert) outdatedAlert.style.display = 'none';
+    }
+  });
+
+  // 3. Display Settings Listener from Firebase
+  window.RCEFirebaseService.onDisplayData((disp) => {
+    if (!disp) return;
+    const activeEl = document.activeElement;
+    const isEditing = activeEl && activeEl.closest('#formDisplayConfig');
+    if (!isEditing && !AppState.isDisplayFormDirty) {
+      if (disp.displayEnabled !== undefined) {
+        setCheck('cfgDisplayEnabled', Boolean(disp.displayEnabled));
+      }
+    }
+  });
+
+  // Initialize Firebase connection
+  window.RCEFirebaseService.init().catch(err => {
+    console.debug('[Firebase] Service initialization handled:', err);
+  });
+}

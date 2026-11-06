@@ -63,6 +63,8 @@ class TestAPI(unittest.TestCase):
         self.assertIn("Ramachandra College of Engineering", data["college"]["name"])
         self.assertIn("esp32_sensor", data)
         self.assertIn("weather_api", data)
+        self.assertIn("firebase", data)
+        self.assertEqual(data["firebase"]["project_id"], "rce-smart-campus")
 
     def test_api_weather_endpoint(self):
         response = self.client.get("/api/weather")
@@ -260,6 +262,19 @@ class TestAPI(unittest.TestCase):
         disp_data = disp_res.get_json()
         self.assertEqual(disp_data["time_source"], "esp32_sensor")
         self.assertEqual(disp_data["physical_sensor_connected"], True)
+
+    def test_firebase_config_endpoint(self):
+        """Verifies /api/firebase-config provides public RTDB metadata for web clients."""
+        res = self.client.get("/api/firebase-config")
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+        self.assertIn("config", data)
+        self.assertIn("paths", data)
+        self.assertEqual(data["region"], "asia-southeast1")
+        self.assertEqual(data["config"]["projectId"], "rce-smart-campus")
+        self.assertIn("asia-southeast1.firebasedatabase.app", data["config"]["databaseURL"])
+        self.assertEqual(data["paths"]["sensors"], "sensors/current")
+        self.assertEqual(data["paths"]["display"], "display")
 
 
 if __name__ == "__main__":
