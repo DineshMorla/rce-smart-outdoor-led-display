@@ -55,6 +55,29 @@ class TestAPI(unittest.TestCase):
         self.assertIn(b"Dashboard Overview", response.data)
         self.assertIn(b"RAMACHANDRA COLLEGE OF ENGINEERING", response.data)
 
+    def test_login_with_flexible_admin_credentials(self):
+        # Flexible login with lowercase 'admin' and default password 'rce@123'
+        response = self.client.post("/login", data={
+            "username": "admin",
+            "password": "rce@123"
+        }, follow_redirects=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"Dashboard Overview", response.data)
+
+        # Logout
+        logout_resp = self.client.get("/logout", follow_redirects=True)
+        self.assertEqual(logout_resp.status_code, 200)
+        self.assertIn(b"Username", logout_resp.data)
+        self.assertIn(b"Password", logout_resp.data)
+
+        # Flexible login with 'admin' and 'admin'
+        admin_resp = self.client.post("/login", data={
+            "username": "admin",
+            "password": "admin"
+        }, follow_redirects=True)
+        self.assertEqual(admin_resp.status_code, 200)
+        self.assertIn(b"Dashboard Overview", admin_resp.data)
+
     def test_api_status_endpoint(self):
         response = self.client.get("/api/status")
         self.assertEqual(response.status_code, 200)

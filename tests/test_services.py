@@ -284,13 +284,16 @@ class TestServices(unittest.TestCase):
         self.assertEqual(cfg["announcement_text"], "Annual National Technical Symposium on March 25")
 
     def test_theme_service_presets_and_custom(self):
-        # Verify exactly 5 presets exist
-        self.assertEqual(len(THEME_PRESETS), 5)
+        # Verify presets exist including 3 light color presets
+        self.assertEqual(len(THEME_PRESETS), 8)
         self.assertIn("rce_navy", THEME_PRESETS)
         self.assertIn("light_pro", THEME_PRESETS)
         self.assertIn("high_contrast", THEME_PRESETS)
         self.assertIn("terracotta_campus", THEME_PRESETS)
         self.assertIn("cyber_matrix", THEME_PRESETS)
+        self.assertIn("nordic_light", THEME_PRESETS)
+        self.assertIn("warm_sand", THEME_PRESETS)
+        self.assertIn("mint_clean", THEME_PRESETS)
 
         # Apply a preset via reset_theme
         preset_res = self.theme_service.reset_theme("terracotta_campus")

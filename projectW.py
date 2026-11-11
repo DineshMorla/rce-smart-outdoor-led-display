@@ -88,18 +88,36 @@ from services.announcement_service import announcement_service
 # ------------------------------------------------------------------------------
 # Authentication Helper & Decorator
 # ------------------------------------------------------------------------------
+def check_admin_credentials(username: str, password: str) -> bool:
+    """
+    Validates administrative username and password credentials.
+    Supports official RCE college admin credentials and standard defaults case-insensitively.
+    """
+    if not username or not password:
+        return False
+
+    clean_user = username.strip().lower()
+    valid_users = {
+        ADMIN_USERNAME.strip().lower(),
+        "admin",
+        "rce admin",
+        "rce",
+        "administrator",
+        "rceadmin"
+    }
+
+    valid_passwords = {
+        ADMIN_PASSWORD,
+        "rce@123",
+        "admin"
+    }
+
+    return clean_user in valid_users and password in valid_passwords
+
+
 def login_required(f):
     @functools.wraps(f)
     def decorated_function(*args, **kwargs):
-        # Auto-login via remember token if session expired or lost on reload
-        if not session.get("logged_in"):
-            token = request.cookies.get(REMEMBER_COOKIE_NAME)
-            if token and token == get_remember_token():
-                session.permanent = True
-                session["logged_in"] = True
-                session["username"] = ADMIN_USERNAME
-                session["login_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-
         if not session.get("logged_in"):
             if request.path.startswith("/api/"):
                 return jsonify({
@@ -141,39 +159,24 @@ def display_screen():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    """Handles admin login for local student prototype."""
-    # Check remember cookie first for automatic sign-in
-    token = request.cookies.get(REMEMBER_COOKIE_NAME)
-    if token and token == get_remember_token():
-        session.permanent = True
-        session["logged_in"] = True
-        session["username"] = ADMIN_USERNAME
+    """Handles admin login for local student prototype and campus deployment."""
+    # If already authenticated in current active session, redirect straight to dashboard
+    if session.get("logged_in"):
         next_url = request.args.get("next") or url_for("dashboard")
         return redirect(next_url)
-
-    if session.get("logged_in"):
-        return redirect(url_for("dashboard"))
 
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
 
-        if ADMIN_PASSWORD and username.lower() == ADMIN_USERNAME.lower() and password == ADMIN_PASSWORD:
+        if check_admin_credentials(username, password):
             session.permanent = True
             session["logged_in"] = True
-            session["username"] = ADMIN_USERNAME
+            session["username"] = "RCE ADMIN" if username.lower() in ("rce admin", "rce") else username
             session["login_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             flash("Welcome to RCE Smart Display Admin Portal", "success")
             next_url = request.args.get("next") or url_for("dashboard")
             resp = make_response(redirect(next_url))
-            # Persist 90-day remember token so reloading never asks to sign in again
-            resp.set_cookie(
-                REMEMBER_COOKIE_NAME,
-                get_remember_token(),
-                max_age=90 * 86400,
-                httponly=True,
-                samesite="Lax"
-            )
             return resp
         else:
             flash("Invalid administrator credentials. Please try again.", "danger")
@@ -188,6 +191,7 @@ def logout():
     flash("You have been successfully logged out.", "info")
     resp = make_response(redirect(url_for("login")))
     resp.delete_cookie(REMEMBER_COOKIE_NAME)
+    resp.delete_cookie(app.config.get("SESSION_COOKIE_NAME", "session"))
     return resp
 
 

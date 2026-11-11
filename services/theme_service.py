@@ -102,6 +102,51 @@ THEME_PRESETS = {
         "announcement_color": "#38BDF8",
         "font_size": "medium",
         "alignment": "center"
+    },
+    "nordic_light": {
+        "name": "Nordic Ice & Arctic Sky",
+        "preset_id": "nordic_light",
+        "dash_bg": "#F0F4F8",
+        "dash_card": "#FFFFFF",
+        "dash_sidebar": "#1E293B",
+        "dash_text": "#0F172A",
+        "dash_accent": "#0284C7",
+        "led_bg": "#0A1128",
+        "led_text": "#FFFFFF",
+        "led_accent": "#38BDF8",
+        "announcement_color": "#0284C7",
+        "font_size": "medium",
+        "alignment": "center"
+    },
+    "warm_sand": {
+        "name": "Warm Sand & Amber",
+        "preset_id": "warm_sand",
+        "dash_bg": "#FBF9F5",
+        "dash_card": "#FFFFFF",
+        "dash_sidebar": "#292524",
+        "dash_text": "#292524",
+        "dash_accent": "#D97706",
+        "led_bg": "#1C1917",
+        "led_text": "#FEF3C7",
+        "led_accent": "#F59E0B",
+        "announcement_color": "#D97706",
+        "font_size": "medium",
+        "alignment": "center"
+    },
+    "mint_clean": {
+        "name": "Mint Botanical Clean",
+        "preset_id": "mint_clean",
+        "dash_bg": "#F0FDF4",
+        "dash_card": "#FFFFFF",
+        "dash_sidebar": "#064E3B",
+        "dash_text": "#064E3B",
+        "dash_accent": "#059669",
+        "led_bg": "#022C22",
+        "led_text": "#ECFDF5",
+        "led_accent": "#34D399",
+        "announcement_color": "#059669",
+        "font_size": "medium",
+        "alignment": "center"
     }
 }
 

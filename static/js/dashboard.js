@@ -1795,7 +1795,10 @@ const THEME_PRESETS_META = {
   light_pro: { dash_bg: '#F8FAFC', dash_card: '#FFFFFF', dash_text: '#0F172A', dash_accent: '#2563EB' },
   high_contrast: { dash_bg: '#000000', dash_card: '#121212', dash_text: '#FFFFFF', dash_accent: '#00FF66' },
   terracotta_campus: { dash_bg: '#F5F6F8', dash_card: '#FFFFFF', dash_text: '#1E242B', dash_accent: '#DF5E06' },
-  cyber_matrix: { dash_bg: '#040D1A', dash_card: '#0B1E36', dash_text: '#E0F2FE', dash_accent: '#00E5FF' }
+  cyber_matrix: { dash_bg: '#040D1A', dash_card: '#0B1E36', dash_text: '#E0F2FE', dash_accent: '#00E5FF' },
+  nordic_light: { dash_bg: '#F0F4F8', dash_card: '#FFFFFF', dash_text: '#0F172A', dash_accent: '#0284C7' },
+  warm_sand: { dash_bg: '#FBF9F5', dash_card: '#FFFFFF', dash_text: '#292524', dash_accent: '#D97706' },
+  mint_clean: { dash_bg: '#F0FDF4', dash_card: '#FFFFFF', dash_text: '#064E3B', dash_accent: '#059669' }
 };
 
 function initAppearance() {

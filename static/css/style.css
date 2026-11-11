@@ -154,6 +154,66 @@ body[data-theme="cyber_matrix"] {
   --led-accent: #00E5FF;
 }
 
+/* Light Preset 6: Nordic Ice & Arctic Sky */
+html[data-theme="nordic_light"],
+body[data-theme="nordic_light"] {
+  --bg-primary: #F0F4F8;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #E2E8F0;
+  --bg-sidebar: #1E293B;
+  --bg-header: #FFFFFF;
+  --bg-input: #F8FAFC;
+  --border-color: #CBD5E1;
+  --border-subtle: #E2E8F0;
+  --text-primary: #0F172A;
+  --text-secondary: #334155;
+  --text-muted: #64748B;
+  --color-accent: #0284C7;
+  --color-accent-hover: #0369A1;
+  --color-accent-glow: rgba(2, 132, 199, 0.2);
+  --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.06);
+}
+
+/* Light Preset 7: Warm Sand & Amber */
+html[data-theme="warm_sand"],
+body[data-theme="warm_sand"] {
+  --bg-primary: #FBF9F5;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #F5EFE6;
+  --bg-sidebar: #292524;
+  --bg-header: #FFFFFF;
+  --bg-input: #F7F4EE;
+  --border-color: #E7E0D3;
+  --border-subtle: #EDE7DC;
+  --text-primary: #292524;
+  --text-secondary: #57534E;
+  --text-muted: #78716C;
+  --color-accent: #D97706;
+  --color-accent-hover: #B45309;
+  --color-accent-glow: rgba(217, 119, 6, 0.2);
+  --shadow-card: 0 4px 16px rgba(41, 37, 36, 0.06);
+}
+
+/* Light Preset 8: Mint Botanical Clean */
+html[data-theme="mint_clean"],
+body[data-theme="mint_clean"] {
+  --bg-primary: #F0FDF4;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #DCFCE7;
+  --bg-sidebar: #064E3B;
+  --bg-header: #FFFFFF;
+  --bg-input: #F0FDF4;
+  --border-color: #BBF7D0;
+  --border-subtle: #DCFCE7;
+  --text-primary: #064E3B;
+  --text-secondary: #166534;
+  --text-muted: #15803D;
+  --color-accent: #059669;
+  --color-accent-hover: #047857;
+  --color-accent-glow: rgba(5, 150, 105, 0.2);
+  --shadow-card: 0 4px 16px rgba(6, 78, 59, 0.06);
+}
+
 /* -------------------------------------------------------------------------- */
 /* RESET & GLOBAL STYLES                                                      */
 /* -------------------------------------------------------------------------- */
