@@ -1,0 +1,749 @@
+/* ==============================================================================
+   RCE SMART CAMPUS — MODULAR WEATHER-REACTIVE ANIMATED EFFECTS
+   High-performance ambient backgrounds, celestial renderers, and particle canvas.
+   ============================================================================== */
+
+/* -------------------------------------------------------------------------- */
+/* 1. BASE WEATHER CONTAINER & FIXED CANVAS                                   */
+/* -------------------------------------------------------------------------- */
+#weatherEffectsContainer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  will-change: opacity;
+}
+
+/* Dual Background Layers for 1.2s Seamless Cross-Fading */
+.weather-bg-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: opacity;
+}
+
+.weather-bg-layer.active {
+  opacity: 1;
+}
+
+/* Particle Canvas */
+#weatherCanvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Celestial & Cloud DOM Elements Container */
+#weatherSkyContainer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Ensure UI elements sit above the background and maintain clickability */
+.app-layout {
+  position: relative;
+  z-index: 10;
+  background: transparent !important;
+}
+
+body.weather-effects-active {
+  background-color: transparent !important;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 2. THEME GRADIENTS (10 DISTINCT WEATHER STATES)                           */
+/* -------------------------------------------------------------------------- */
+
+/* 1. Sunny / Clear Day */
+.weather-theme-sunny {
+  background: radial-gradient(circle at 82% 18%, rgba(254, 240, 138, 0.35) 0%, transparent 45%),
+              linear-gradient(180deg, #0284c7 0%, #38bdf8 45%, #bae6fd 80%, #fef08a 100%);
+}
+
+/* 2. Clear Night */
+.weather-theme-clear-night {
+  background: radial-gradient(circle at 80% 20%, rgba(224, 231, 255, 0.25) 0%, transparent 40%),
+              linear-gradient(180deg, #030712 0%, #0b1329 35%, #151e3f 70%, #1e1b4b 100%);
+}
+
+/* 3. Cloudy / Overcast */
+.weather-theme-cloudy {
+  background: linear-gradient(180deg, #1e293b 0%, #334155 40%, #475569 75%, #64748b 100%);
+}
+
+/* 4. Rain */
+.weather-theme-rain {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 45%, #293b54 75%, #334155 100%);
+}
+
+/* 5. Heavy Rain / Monsoon */
+.weather-theme-monsoon {
+  background: radial-gradient(circle at 50% 10%, rgba(15, 23, 42, 0.9) 0%, transparent 60%),
+              linear-gradient(180deg, #020617 0%, #0a0f1d 30%, #101a2f 65%, #0f172a 100%);
+}
+
+/* 6. Thunderstorm */
+.weather-theme-thunderstorm {
+  background: radial-gradient(circle at 65% 25%, rgba(139, 92, 246, 0.15) 0%, transparent 50%),
+              linear-gradient(180deg, #050510 0%, #120a24 40%, #1b0f37 75%, #0b0717 100%);
+}
+
+/* 7. Windy */
+.weather-theme-windy {
+  background: linear-gradient(180deg, #0e1e38 0%, #172d4c 40%, #204168 75%, #182e4a 100%);
+}
+
+/* 8. Snow */
+.weather-theme-snow {
+  background: radial-gradient(circle at 75% 25%, rgba(255, 255, 255, 0.18) 0%, transparent 50%),
+              linear-gradient(180deg, #0b1528 0%, #182844 40%, #283d5e 75%, #425c82 100%);
+}
+
+/* 9. Fog / Mist / Haze */
+.weather-theme-fog {
+  background: linear-gradient(180deg, #18202f 0%, #283548 40%, #3c4a5f 70%, #53637a 100%);
+}
+
+/* 10. Hot / Heatwave */
+.weather-theme-heatwave {
+  background: radial-gradient(circle at 50% 20%, rgba(253, 224, 71, 0.3) 0%, transparent 55%),
+              linear-gradient(180deg, #450a0a 0%, #7c2d12 40%, #9a3412 70%, #ea580c 100%);
+}
+
+/* -------------------------------------------------------------------------- */
+/* 3. CELESTIAL ELEMENTS (SUN, MOON, RAYS)                                   */
+/* -------------------------------------------------------------------------- */
+
+/* Sun Element */
+.sky-sun-wrapper {
+  position: absolute;
+  top: 7%;
+  right: 12%;
+  width: 140px;
+  height: 140px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 1.2s ease, transform 1.2s ease;
+}
+
+.sky-sun-wrapper.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sky-sun-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 72px;
+  height: 72px;
+  margin-top: -36px;
+  margin-left: -36px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbeb 20%, #fde047 60%, #f59e0b 100%);
+  box-shadow: 0 0 45px rgba(253, 224, 71, 0.8),
+              0 0 90px rgba(245, 158, 11, 0.5),
+              0 0 140px rgba(245, 158, 11, 0.3);
+  animation: sunGlowPulse 4s ease-in-out infinite alternate;
+}
+
+.sky-sun-rays {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle, transparent 35%, rgba(253, 224, 71, 0.25) 45%, transparent 70%);
+  border-radius: 50%;
+  animation: sunRaysSpin 35s linear infinite;
+}
+
+@keyframes sunRaysSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sunGlowPulse {
+  0% { transform: scale(0.97); box-shadow: 0 0 40px rgba(253, 224, 71, 0.7); }
+  100% { transform: scale(1.03); box-shadow: 0 0 70px rgba(253, 224, 71, 0.95); }
+}
+
+/* Moon Element */
+.sky-moon-wrapper {
+  position: absolute;
+  top: 8%;
+  right: 14%;
+  width: 110px;
+  height: 110px;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: opacity 1.2s ease, transform 1.2s ease;
+}
+
+.sky-moon-wrapper.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sky-moon-core {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 64px;
+  margin-top: -32px;
+  margin-left: -32px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f1f5f9 60%, #cbd5e1 100%);
+  box-shadow: 0 0 35px rgba(241, 245, 249, 0.75),
+              0 0 80px rgba(199, 210, 254, 0.35);
+}
+
+.sky-moon-crater {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(148, 163, 184, 0.28);
+}
+.sky-moon-crater.c1 { width: 14px; height: 14px; top: 16px; left: 18px; }
+.sky-moon-crater.c2 { width: 9px; height: 9px; top: 34px; left: 36px; }
+.sky-moon-crater.c3 { width: 11px; height: 11px; top: 40px; left: 16px; }
+
+/* -------------------------------------------------------------------------- */
+/* 4. CLOUDS & FOG PARALLAX LAYERS                                            */
+/* -------------------------------------------------------------------------- */
+.sky-clouds-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 65%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.sky-clouds-container.visible {
+  opacity: 1;
+}
+
+.cloud-layer {
+  position: absolute;
+  width: 250%;
+  height: 100%;
+  top: 0;
+  left: -20%;
+  background-repeat: repeat-x;
+  background-position: 0 0;
+  pointer-events: none;
+}
+
+.cloud-layer-back {
+  background-image: radial-gradient(ellipse 320px 110px at 200px 70px, rgba(226, 232, 240, 0.25) 0%, transparent 75%),
+                    radial-gradient(ellipse 360px 130px at 600px 90px, rgba(203, 213, 225, 0.22) 0%, transparent 75%),
+                    radial-gradient(ellipse 420px 140px at 1100px 60px, rgba(226, 232, 240, 0.24) 0%, transparent 75%);
+  background-size: 1400px 100%;
+  animation: cloudDriftSlow 110s linear infinite;
+  opacity: 0.7;
+}
+
+.cloud-layer-mid {
+  background-image: radial-gradient(ellipse 260px 95px at 150px 120px, rgba(148, 163, 184, 0.35) 0%, transparent 75%),
+                    radial-gradient(ellipse 310px 115px at 550px 140px, rgba(148, 163, 184, 0.32) 0%, transparent 75%),
+                    radial-gradient(ellipse 340px 125px at 980px 110px, rgba(148, 163, 184, 0.36) 0%, transparent 75%);
+  background-size: 1200px 100%;
+  animation: cloudDriftMid 65s linear infinite;
+  opacity: 0.85;
+}
+
+.cloud-layer-front {
+  background-image: radial-gradient(ellipse 320px 130px at 180px 160px, rgba(100, 116, 139, 0.45) 0%, transparent 75%),
+                    radial-gradient(ellipse 400px 150px at 680px 180px, rgba(71, 85, 105, 0.48) 0%, transparent 75%),
+                    radial-gradient(ellipse 360px 140px at 1150px 150px, rgba(100, 116, 139, 0.45) 0%, transparent 75%);
+  background-size: 1300px 100%;
+  animation: cloudDriftFast 40s linear infinite;
+  opacity: 0.95;
+}
+
+/* Storm/Monsoon Dark Clouds Modifier */
+.weather-theme-monsoon .cloud-layer-back,
+.weather-theme-thunderstorm .cloud-layer-back {
+  background-image: radial-gradient(ellipse 320px 110px at 200px 70px, rgba(15, 23, 42, 0.85) 0%, transparent 75%),
+                    radial-gradient(ellipse 360px 130px at 600px 90px, rgba(30, 41, 59, 0.8) 0%, transparent 75%);
+  opacity: 0.95;
+}
+.weather-theme-monsoon .cloud-layer-front,
+.weather-theme-thunderstorm .cloud-layer-front {
+  background-image: radial-gradient(ellipse 360px 150px at 180px 140px, rgba(2, 6, 23, 0.92) 0%, transparent 75%),
+                    radial-gradient(ellipse 420px 180px at 680px 160px, rgba(15, 23, 42, 0.95) 0%, transparent 75%);
+  opacity: 0.98;
+}
+
+@keyframes cloudDriftSlow {
+  from { transform: translateX(0); }
+  to { transform: translateX(-1400px); }
+}
+
+@keyframes cloudDriftMid {
+  from { transform: translateX(0); }
+  to { transform: translateX(-1200px); }
+}
+
+@keyframes cloudDriftFast {
+  from { transform: translateX(0); }
+  to { transform: translateX(-1300px); }
+}
+
+/* Fog & Mist Sheets */
+.sky-fog-sheet {
+  position: absolute;
+  left: 0;
+  width: 250%;
+  height: 40%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.5s ease;
+  filter: blur(28px);
+}
+
+.sky-fog-sheet.visible {
+  opacity: 0.65;
+}
+
+.sky-fog-sheet.sheet-1 {
+  bottom: 0;
+  background: radial-gradient(ellipse at 50% 100%, rgba(203, 213, 225, 0.5) 0%, rgba(148, 163, 184, 0.25) 50%, transparent 85%);
+  animation: fogDriftHorizontal 50s ease-in-out infinite alternate;
+}
+
+.sky-fog-sheet.sheet-2 {
+  bottom: 20%;
+  background: radial-gradient(ellipse at 40% 80%, rgba(226, 232, 240, 0.4) 0%, rgba(148, 163, 184, 0.2) 55%, transparent 80%);
+  animation: fogDriftHorizontal 75s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes fogDriftHorizontal {
+  0% { transform: translateX(0) scaleY(1); }
+  50% { transform: translateX(-200px) scaleY(1.15); }
+  100% { transform: translateX(-400px) scaleY(1); }
+}
+
+/* -------------------------------------------------------------------------- */
+/* 5. LIGHTNING FLASH & HEAT SHIMMER OVERLAYS                                */
+/* -------------------------------------------------------------------------- */
+
+/* Full-Screen Lightning Flash */
+#weatherLightningFlash {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 60% 30%, rgba(255, 255, 255, 0.95) 0%, rgba(199, 210, 254, 0.75) 50%, rgba(147, 197, 253, 0.35) 100%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+  transition: opacity 0.05s ease-out;
+}
+
+#weatherLightningFlash.flash-active {
+  opacity: 0.9;
+}
+
+/* Heat Shimmer Overlay for Heatwave (>38°C) */
+#weatherHeatShimmer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 60%;
+  background: linear-gradient(180deg, transparent 0%, rgba(234, 88, 12, 0.12) 100%);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 3;
+  transition: opacity 1.5s ease;
+  backdrop-filter: blur(0.5px);
+  animation: heatwaveShimmerAnim 3s ease-in-out infinite alternate;
+}
+
+#weatherHeatShimmer.visible {
+  opacity: 1;
+}
+
+@keyframes heatwaveShimmerAnim {
+  0% { transform: translateY(0) scaleY(1); }
+  100% { transform: translateY(-8px) scaleY(1.04); }
+}
+
+/* -------------------------------------------------------------------------- */
+/* 6. GLASSMORPHIC READABILITY OVERLAYS ON DASHBOARD CARDS                    */
+/* -------------------------------------------------------------------------- */
+body.weather-effects-active .metric-card,
+body.weather-effects-active .app-card,
+body.weather-effects-active .quick-action-card,
+body.weather-effects-active .ist-clock-pill,
+body.weather-effects-active .firebase-status-pill,
+body.weather-effects-active .system-alert-banner,
+body.weather-effects-active .chart-card,
+body.weather-effects-active .table-card,
+body.weather-effects-active .settings-card {
+  background: rgba(11, 26, 48, 0.72) !important;
+  backdrop-filter: blur(14px) saturate(145%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(145%) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37) !important;
+}
+
+body.weather-effects-active .app-header {
+  background: rgba(7, 16, 30, 0.8) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+body.weather-effects-active .app-sidebar {
+  background: rgba(5, 12, 24, 0.88) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
+}
+
+/* Light theme adaptations when weather effects active */
+body.weather-effects-active[data-theme="light_pro"] .metric-card,
+body.weather-effects-active[data-theme="nordic_light"] .metric-card,
+body.weather-effects-active[data-theme="warm_sand"] .metric-card {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #0f172a !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 7. SOUND TOGGLE BUTTON (IN TOP HEADER)                                     */
+/* -------------------------------------------------------------------------- */
+.weather-sound-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  background: rgba(16, 37, 68, 0.65);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(214, 173, 96, 0.3);
+  padding: 0.42rem 0.85rem;
+  border-radius: var(--radius-md, 10px);
+  color: #F8FAFC;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.weather-sound-pill:hover {
+  background: rgba(214, 173, 96, 0.15);
+  border-color: #D6AD60;
+  transform: translateY(-1px);
+}
+
+.weather-sound-pill.sound-active {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #10B981;
+  color: #6EE7B7;
+}
+
+.sound-wave-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+}
+
+.sound-wave-bar {
+  width: 2.5px;
+  height: 4px;
+  background-color: currentColor;
+  border-radius: 1px;
+  transition: height 0.2s ease;
+}
+
+.sound-active .sound-wave-bar:nth-child(1) { animation: soundBarPulse 0.8s ease-in-out infinite alternate; }
+.sound-active .sound-wave-bar:nth-child(2) { animation: soundBarPulse 0.6s ease-in-out infinite alternate 0.2s; }
+.sound-active .sound-wave-bar:nth-child(3) { animation: soundBarPulse 1.0s ease-in-out infinite alternate 0.4s; }
+
+@keyframes soundBarPulse {
+  0% { height: 4px; }
+  100% { height: 13px; }
+}
+
+/* -------------------------------------------------------------------------- */
+/* 8. FLOATING DEMO / DEBUG SWITCHER                                         */
+/* -------------------------------------------------------------------------- */
+#weatherDemoSwitcher {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1000;
+  font-family: var(--font-main, 'Inter', sans-serif);
+}
+
+.demo-switcher-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  border: 1px solid rgba(214, 173, 96, 0.45);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 16px rgba(214, 173, 96, 0.15);
+  color: #F8FAFC;
+  padding: 0.55rem 1rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.demo-switcher-toggle:hover {
+  transform: translateY(-2px);
+  border-color: #D6AD60;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), 0 0 22px rgba(214, 173, 96, 0.3);
+}
+
+.demo-switcher-badge {
+  background: #D6AD60;
+  color: #081426;
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0.12rem 0.45rem;
+  border-radius: 9999px;
+  letter-spacing: 0.04em;
+}
+
+.demo-switcher-dropdown {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  right: 0;
+  width: 320px;
+  background: rgba(15, 23, 42, 0.95);
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid rgba(214, 173, 96, 0.35);
+  border-radius: 16px;
+  padding: 1.15rem;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+  display: none;
+  flex-direction: column;
+  gap: 0.9rem;
+  transform-origin: bottom right;
+  animation: switcherFadeUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.demo-switcher-dropdown.active {
+  display: flex;
+}
+
+@keyframes switcherFadeUp {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.demo-dropdown-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 0.65rem;
+}
+
+.demo-dropdown-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.demo-dropdown-title i {
+  color: #D6AD60;
+}
+
+.demo-live-badge {
+  font-size: 0.72rem;
+  color: #6EE7B7;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+  padding: 0.15rem 0.45rem;
+  border-radius: 6px;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.demo-live-badge:hover {
+  background: rgba(16, 185, 129, 0.25);
+}
+
+/* Global City Search in Switcher */
+.demo-city-search-box {
+  display: flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 8px;
+  padding: 0 0.65rem;
+  gap: 0.5rem;
+}
+
+.demo-city-search-box i {
+  color: #94A3B8;
+  font-size: 0.82rem;
+}
+
+.demo-city-search-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #F8FAFC;
+  font-size: 0.82rem;
+  padding: 0.45rem 0;
+}
+
+.demo-city-search-input::placeholder {
+  color: rgba(148, 163, 184, 0.6);
+}
+
+.demo-city-search-btn {
+  background: #D6AD60;
+  border: none;
+  color: #081426;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.55rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.demo-city-search-btn:hover {
+  opacity: 0.9;
+}
+
+/* Preset Buttons Grid */
+.demo-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.45rem;
+  max-height: 240px;
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.demo-preset-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  color: #CBD5E1;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+}
+
+.demo-preset-btn:hover {
+  background: rgba(214, 173, 96, 0.15);
+  border-color: rgba(214, 173, 96, 0.4);
+  color: #F8FAFC;
+  transform: translateX(2px);
+}
+
+.demo-preset-btn.active {
+  background: rgba(214, 173, 96, 0.25);
+  border-color: #D6AD60;
+  color: #D6AD60;
+  font-weight: 700;
+}
+
+.demo-preset-btn i {
+  font-size: 0.88rem;
+  width: 16px;
+  text-align: center;
+}
+
+/* -------------------------------------------------------------------------- */
+/* 9. ACCESSIBILITY: REDUCED MOTION PREFERENCE                                */
+/* -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .weather-bg-layer {
+    transition: opacity 0.3s ease;
+  }
+  .sky-sun-core,
+  .sky-sun-rays,
+  .cloud-layer,
+  .sky-fog-sheet,
+  #weatherHeatShimmer {
+    animation: none !important;
+  }
+  #weatherCanvas {
+    display: none !important;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* 10. RESPONSIVE ADJUSTMENTS                                                 */
+/* -------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  #weatherDemoSwitcher {
+    bottom: 16px;
+    right: 16px;
+  }
+  .demo-switcher-dropdown {
+    width: 290px;
+  }
+  .sky-sun-wrapper {
+    top: 5%;
+    right: 5%;
+    width: 90px;
+    height: 90px;
+  }
+  .sky-sun-core {
+    width: 50px;
+    height: 50px;
+    margin-top: -25px;
+    margin-left: -25px;
+  }
+  .sky-moon-wrapper {
+    top: 6%;
+    right: 8%;
+    width: 80px;
+    height: 80px;
+  }
+  .sky-moon-core {
+    width: 44px;
+    height: 44px;
+    margin-top: -22px;
+    margin-left: -22px;
+  }
+}

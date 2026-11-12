@@ -21,6 +21,8 @@
   
   <!-- Custom Application Stylesheet -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <!-- Weather-Reactive Ambient Effects Stylesheet -->
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/weather-effects.css') }}">
 </head>
 <body class="dashboard-body" data-theme="rce_navy">
 
@@ -163,6 +165,17 @@
             <span class="firebase-status-dot" id="firebaseStatusDot"></span>
             <span id="firebaseStatusLabel">FIREBASE: CONNECTING</span>
           </div>
+
+          <!-- Ambient Weather Audio Toggle Pill -->
+          <button type="button" class="weather-sound-pill" id="weatherSoundToggle" title="Toggle Ambient Rain/Thunder Audio (Muted by Default)">
+            <i class="fa-solid fa-volume-xmark" id="weatherSoundIcon"></i>
+            <span id="weatherSoundLabel">Sound FX</span>
+            <span class="sound-wave-icon" aria-hidden="true">
+              <span class="sound-wave-bar"></span>
+              <span class="sound-wave-bar"></span>
+              <span class="sound-wave-bar"></span>
+            </span>
+          </button>
 
           <!-- Quick Refresh Button -->
           <button class="btn-header-action" id="btnGlobalRefresh" title="Refresh Live Data">
@@ -1908,6 +1921,13 @@ void loop() {
 
   <!-- Custom Application JavaScript -->
   <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+
+  <!-- Weather-Reactive Ambient Effects Modules -->
+  <script src="{{ url_for('static', filename='js/weatherEffects/canvasRenderer.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/weatherEffects/skyRenderer.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/weatherEffects/audioManager.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/weatherEffects/effectsManager.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/weatherEffects/demoSwitcher.js') }}"></script>
 </body>
 </html>
 

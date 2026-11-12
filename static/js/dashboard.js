@@ -476,6 +476,11 @@ async function fetchWeather() {
   const data = await res.json();
   AppState.lastWeather = data;
 
+  // Real-Time Ambient Weather Effects Trigger
+  if (window.WeatherEffects && typeof window.WeatherEffects.updateWeather === 'function') {
+    window.WeatherEffects.updateWeather(data);
+  }
+
   const geoOpenMeteoDate = document.getElementById('geoOpenMeteoDate');
   if (geoOpenMeteoDate && data.open_meteo_full_date) {
     geoOpenMeteoDate.textContent = data.open_meteo_full_date;
@@ -2207,6 +2212,30 @@ function initDeviceSettings() {
   document.getElementById('btnPingEsp32Settings')?.addEventListener('click', pingEsp32);
   document.getElementById('btnSyncHardware')?.addEventListener('click', syncEsp32Data);
   document.getElementById('btnSyncEsp32Settings')?.addEventListener('click', syncEsp32Data);
+
+  // Weather Ambient Sound FX Toggle
+  const weatherSoundBtn = document.getElementById('weatherSoundToggle');
+  const weatherSoundIcon = document.getElementById('weatherSoundIcon');
+  const weatherSoundLabel = document.getElementById('weatherSoundLabel');
+
+  if (weatherSoundBtn) {
+    weatherSoundBtn.addEventListener('click', () => {
+      if (window.WeatherEffects && typeof window.WeatherEffects.toggleAudio === 'function') {
+        const isEnabled = window.WeatherEffects.toggleAudio();
+        if (isEnabled) {
+          weatherSoundBtn.classList.add('sound-active');
+          if (weatherSoundIcon) weatherSoundIcon.className = 'fa-solid fa-volume-high';
+          if (weatherSoundLabel) weatherSoundLabel.textContent = 'Audio (Live)';
+          showToast('Ambient rain/thunder sound FX enabled', 'success');
+        } else {
+          weatherSoundBtn.classList.remove('sound-active');
+          if (weatherSoundIcon) weatherSoundIcon.className = 'fa-solid fa-volume-xmark';
+          if (weatherSoundLabel) weatherSoundLabel.textContent = 'Sound FX';
+          showToast('Ambient weather sound FX muted', 'info');
+        }
+      }
+    });
+  }
 }
 
 async function pingEsp32() {

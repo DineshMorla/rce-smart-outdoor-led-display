@@ -367,9 +367,23 @@ def api_weather():
     """
     Returns real-time weather information from Open-Meteo API.
     Provides precipitation probability for the current local hour in Asia/Kolkata.
+    Supports optional ?city=... or ?lat=...&lon=... for global city lookups.
     """
+    city = request.args.get("city", "").strip()
+    lat_val = request.args.get("lat")
+    lon_val = request.args.get("lon")
     force = request.args.get("refresh", "false").lower() == "true"
-    weather_data = weather_service.get_weather(force_refresh=force)
+
+    if city or (lat_val and lon_val):
+        try:
+            lat_f = float(lat_val) if lat_val else None
+            lon_f = float(lon_val) if lon_val else None
+        except ValueError:
+            lat_f, lon_f = None, None
+        weather_data = weather_service.get_weather_for_location(city=city if city else None, lat=lat_f, lon=lon_f)
+    else:
+        weather_data = weather_service.get_weather(force_refresh=force)
+
     return jsonify(weather_data)
 
 

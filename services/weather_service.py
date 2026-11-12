@@ -99,7 +99,7 @@ class WeatherService:
             params = {
                 "latitude": self.latitude,
                 "longitude": self.longitude,
-                "current": "temperature_2m,relative_humidity_2m,precipitation,rain,weather_code,surface_pressure,cloud_cover",
+                "current": "temperature_2m,relative_humidity_2m,precipitation,rain,weather_code,surface_pressure,cloud_cover,wind_speed_10m,is_day",
                 "hourly": "precipitation_probability,temperature_2m,relative_humidity_2m,weather_code,cloud_cover",
                 "timezone": self.timezone,
                 "forecast_days": 2
@@ -160,6 +160,8 @@ class WeatherService:
                     "reference_temperature": None,
                     "reference_humidity": None,
                     "precipitation": None,
+                    "is_day": 1,
+                    "wind_speed_10m": 0.0,
                     "location": self.location_name,
                     "coordinates": {"latitude": self.latitude, "longitude": self.longitude},
                     "last_updated": None,
@@ -342,6 +344,7 @@ class WeatherService:
             "reference_humidity": current.get("relative_humidity_2m"),
             "precipitation": current.get("precipitation", 0.0),
             "rain": current.get("rain", 0.0),
+            "wind_speed_10m": float(current.get("wind_speed_10m", 0.0) or 0.0),
             "surface_pressure": round(surface_pressure, 1) if surface_pressure is not None else 1007.0,
             "cloud_cover": int(cloud_cover) if cloud_cover is not None else 99,
             "forecast_3h": {
@@ -370,6 +373,59 @@ class WeatherService:
             "hourly_forecast": hourly_list,
             "hourly_trends": hourly_trends
         }
+
+    def get_weather_for_location(self, city=None, lat=None, lon=None):
+        """
+        Fetches live weather conditions for an arbitrary world city or coordinate pair.
+        Enables city search in the weather simulator and dynamic background reactivity.
+        """
+        resolved_name = city or "Custom Coordinates"
+        target_lat = lat
+        target_lon = lon
+
+        # Geocode city name if provided
+        if city and (target_lat is None or target_lon is None):
+            try:
+                geo_url = "https://geocoding-api.open-meteo.com/v1/search"
+                geo_resp = requests.get(geo_url, params={"name": city, "count": 1, "language": "en", "format": "json"}, timeout=self.timeout)
+                if geo_resp.ok:
+                    results = geo_resp.json().get("results", [])
+                    if results:
+                        target_lat = float(results[0]["latitude"])
+                        target_lon = float(results[0]["longitude"])
+                        country = results[0].get("country", "")
+                        resolved_name = f"{results[0]['name']}{', ' + country if country else ''}"
+            except Exception as e:
+                logger.warning(f"City geocoding error for '{city}': {e}")
+
+        if target_lat is None or target_lon is None:
+            # Fall back to default campus coordinates
+            target_lat = self.latitude
+            target_lon = self.longitude
+            resolved_name = self.location_name
+
+        try:
+            params = {
+                "latitude": target_lat,
+                "longitude": target_lon,
+                "current": "temperature_2m,relative_humidity_2m,precipitation,rain,weather_code,surface_pressure,cloud_cover,wind_speed_10m,is_day",
+                "hourly": "precipitation_probability,temperature_2m,relative_humidity_2m,weather_code,cloud_cover",
+                "timezone": "auto",
+                "forecast_days": 2
+            }
+            resp = requests.get(self.endpoint, params=params, timeout=self.timeout)
+            resp.raise_for_status()
+            raw = resp.json()
+            parsed = self._parse_open_meteo_response(raw, headers=resp.headers)
+            parsed["location"] = resolved_name
+            parsed["coordinates"] = {"latitude": target_lat, "longitude": target_lon}
+            return parsed
+        except Exception as e:
+            logger.error(f"Error fetching city weather for '{resolved_name}': {e}")
+            # Fall back to default cached weather
+            fallback = self.get_weather()
+            fallback["status_message"] = f"Unable to fetch weather for {resolved_name} ({str(e)})"
+            return fallback
 
 
 # Global singleton instance
