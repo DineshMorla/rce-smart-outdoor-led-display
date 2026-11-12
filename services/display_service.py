@@ -290,6 +290,9 @@ class DisplayService:
 
                 conn.commit()
 
+        # Mirror draft updates to Firebase Realtime Database for instant multi-laptop synchronization
+        self._sync_to_firebase_display(current)
+
         return self.get_config()
 
     def publish_to_led(self, sensor_data=None, weather_data=None):
@@ -349,19 +352,43 @@ class DisplayService:
                 """, (json.dumps(DEFAULT_DISPLAY_CONFIG), now_str, now_str))
                 conn.commit()
 
+        # Mirror draft updates to Firebase Realtime Database for instant multi-laptop synchronization
+        self._sync_to_firebase_display(current)
+
         return self.get_config()
 
     def _sync_to_firebase_display(self, config: dict):
-        """Optionally mirrors published display settings to Firebase Realtime Database /display path."""
+        """Optionally mirrors display settings to Firebase Realtime Database /display path for instant multi-laptop synchronization."""
         db_url = os.getenv("FIREBASE_DATABASE_URL", "").strip().rstrip("/")
         if not db_url:
             return
         try:
             payload = {
                 "announcement": config.get("announcement_text") or config.get("main_title") or "Welcome to Ramachandra College of Engineering",
+                "heading": config.get("heading") or "SMART CAMPUS INFORMATION DISPLAY",
+                "mainTitle": config.get("main_title") or "ADMISSIONS OPEN 2026",
+                "secondaryMessage": config.get("secondary_message") or "Campus Speed Limit 20 km/h | Drive Safely",
+                "collegeName": config.get("college_name") or "RAMACHANDRA COLLEGE OF ENGINEERING",
                 "backgroundColor": config.get("bg_color") or "#000000",
                 "textColor": config.get("text_color") or "#FFFFFF",
+                "accentColor": config.get("accent_color") or "#D9531E",
                 "displayEnabled": bool(config.get("show_announcement", True)),
+                "scrollSpeed": config.get("scroll_speed", 5),
+                "fontSize": config.get("font_size", "medium"),
+                "textAlignment": config.get("text_alignment", "center"),
+                "showDateTime": bool(config.get("show_datetime", True)),
+                "showTemp": bool(config.get("show_temperature", True)),
+                "showHum": bool(config.get("show_humidity", True)),
+                "showRain": bool(config.get("show_rain_prob", True)),
+                "showWeatherIcon": bool(config.get("show_weather_icon", True)),
+                "showAnnouncement": bool(config.get("show_announcement", True)),
+                "collegeTitleColor": config.get("college_title_color", "#DF5E06"),
+                "collegeSubBg": config.get("college_sub_bg", "#155BB5"),
+                "collegeSubColor": config.get("college_sub_color", "#FFFFFF"),
+                "collegeAutoColor": config.get("college_auto_color", "#C62828"),
+                "collegeBoxBorder": config.get("college_box_border", "#D0D7DE"),
+                "collegeBoxBg": config.get("college_box_bg", "#FFFFFF"),
+                "version": config.get("version", 1),
                 "updatedAt": int(time.time() * 1000)
             }
             requests.patch(f"{db_url}/display.json", json=payload, timeout=2.0)

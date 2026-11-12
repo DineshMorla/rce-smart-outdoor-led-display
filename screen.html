@@ -1005,11 +1005,22 @@
             const annBody = document.getElementById('valAnnBody');
             if (annBody) annBody.textContent = disp.announcement;
           }
+          if (disp.mainTitle) {
+            const annTopic = document.getElementById('valAnnTopic');
+            if (annTopic) annTopic.textContent = disp.mainTitle;
+          }
+          if (disp.secondaryMessage) {
+            const secPill = document.querySelector('.header-status-pill span');
+            if (secPill) secPill.textContent = disp.secondaryMessage;
+          }
           if (disp.backgroundColor) {
             document.documentElement.style.setProperty('--bg-canvas', disp.backgroundColor);
           }
           if (disp.textColor) {
             document.documentElement.style.setProperty('--text-main', disp.textColor);
+          }
+          if (disp.accentColor) {
+            document.documentElement.style.setProperty('--terracotta', disp.accentColor);
           }
           if (disp.displayEnabled === false) {
             document.getElementById('screenCanvas')?.classList.add('screen-disabled-mode');

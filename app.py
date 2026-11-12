@@ -49,7 +49,8 @@ SECRET_KEY = (
 )
 
 app.secret_key = SECRET_KEY
-app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=90)
+app.config["SESSION_PERMANENT"] = False  # Browser session cookie (expires when browser is closed, ensuring mandatory login)
+app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(hours=2)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = False  # Allows both localhost HTTP and Vercel HTTPS without dropping cookies
@@ -170,7 +171,8 @@ def login():
         password = request.form.get("password", "")
 
         if check_admin_credentials(username, password):
-            session.permanent = True
+            session.clear()
+            session.permanent = False  # Strictly session-scoped; closing browser mandates logging in again
             session["logged_in"] = True
             session["username"] = "RCE ADMIN" if username.lower() in ("rce admin", "rce") else username
             session["login_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -587,6 +589,31 @@ def api_reset_display():
         "status": "success",
         "message": "Display configuration reset to college defaults",
         "data": reset_data
+    })
+
+
+@app.route("/api/sync-state", methods=["GET"])
+def api_sync_state():
+    """
+    Ultra-lightweight multi-laptop synchronization endpoint.
+    Returns latest display settings version, active theme preset, and timestamps.
+    Enables multiple laptops to stay updated simultaneously in real time.
+    """
+    disp = display_service.get_config()
+    thm = theme_service.get_theme()
+    return jsonify({
+        "status": "success",
+        "display": {
+            "version": disp.get("config", {}).get("version", 1),
+            "updated_at": disp.get("updated_at"),
+            "config": disp.get("config", {})
+        },
+        "theme": {
+            "updated_at": thm.get("updated_at"),
+            "preset_id": thm.get("theme", {}).get("preset_id", "rce_navy"),
+            "theme": thm.get("theme", {})
+        },
+        "timestamp": int(time.time() * 1000)
     })
 
 

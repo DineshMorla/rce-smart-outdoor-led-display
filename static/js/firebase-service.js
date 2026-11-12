@@ -39,7 +39,9 @@
       this._sensorCallbacks = new Set();
       this._connectionCallbacks = new Set();
       this._displayCallbacks = new Set();
+      this._themeCallbacks = new Set();
       this._errorCallbacks = new Set();
+      this.lastThemeData = null;
 
       // Freshness evaluation interval
       this._freshnessInterval = null;
@@ -103,6 +105,7 @@
         this._attachConnectionListener();
         this._attachSensorListener();
         this._attachDisplayListener();
+        this._attachThemeListener();
         this._startFreshnessMonitor();
 
         return true;
@@ -170,6 +173,37 @@
       } catch (e) {
         console.warn('[Firebase] Failed to attach display listener:', e);
       }
+    }
+
+    /**
+     * Listens continuously to /theme for cross-device theme synchronization
+     */
+    _attachThemeListener() {
+      if (!this.db) return;
+      try {
+        const themeRef = this.db.ref('theme');
+        themeRef.on('value', (snapshot) => {
+          const val = snapshot.val();
+          if (val) {
+            this.lastThemeData = val;
+            this._notifyTheme(val);
+          }
+        }, (err) => {
+          console.debug('[Firebase] Theme listener notice:', err);
+        });
+      } catch (e) {
+        console.warn('[Firebase] Failed to attach theme listener:', e);
+      }
+    }
+
+    _notifyTheme(val) {
+      this._themeCallbacks.forEach(cb => {
+        try {
+          cb(val);
+        } catch (e) {
+          console.error('[Firebase] Error in theme callback:', e);
+        }
+      });
     }
 
     /**
@@ -250,24 +284,57 @@
 
       const payload = {
         announcement: String(displayConfig.announcement || displayConfig.announcement_text || displayConfig.main_title || '').trim(),
+        heading: String(displayConfig.heading || '').trim(),
+        mainTitle: String(displayConfig.mainTitle || displayConfig.main_title || '').trim(),
+        secondaryMessage: String(displayConfig.secondaryMessage || displayConfig.secondary_message || '').trim(),
+        collegeName: String(displayConfig.collegeName || displayConfig.college_name || '').trim(),
         backgroundColor: String(displayConfig.backgroundColor || displayConfig.bg_color || '#000000').trim(),
         textColor: String(displayConfig.textColor || displayConfig.text_color || '#FFFFFF').trim(),
+        accentColor: String(displayConfig.accentColor || displayConfig.accent_color || '#D9531E').trim(),
         displayEnabled: displayConfig.displayEnabled !== undefined ? Boolean(displayConfig.displayEnabled) : true,
+        scrollSpeed: parseInt(displayConfig.scrollSpeed || displayConfig.scroll_speed, 10) || 5,
+        fontSize: String(displayConfig.fontSize || displayConfig.font_size || 'medium'),
+        textAlignment: String(displayConfig.textAlignment || displayConfig.text_alignment || 'center'),
+        showDateTime: displayConfig.showDateTime !== undefined ? Boolean(displayConfig.showDateTime) : (displayConfig.show_datetime !== undefined ? Boolean(displayConfig.show_datetime) : true),
+        showTemp: displayConfig.showTemp !== undefined ? Boolean(displayConfig.showTemp) : (displayConfig.show_temperature !== undefined ? Boolean(displayConfig.show_temperature) : true),
+        showHum: displayConfig.showHum !== undefined ? Boolean(displayConfig.showHum) : (displayConfig.show_humidity !== undefined ? Boolean(displayConfig.show_humidity) : true),
+        showRain: displayConfig.showRain !== undefined ? Boolean(displayConfig.showRain) : (displayConfig.show_rain_prob !== undefined ? Boolean(displayConfig.show_rain_prob) : true),
+        showWeatherIcon: displayConfig.showWeatherIcon !== undefined ? Boolean(displayConfig.showWeatherIcon) : (displayConfig.show_weather_icon !== undefined ? Boolean(displayConfig.show_weather_icon) : true),
+        showAnnouncement: displayConfig.showAnnouncement !== undefined ? Boolean(displayConfig.showAnnouncement) : (displayConfig.show_announcement !== undefined ? Boolean(displayConfig.show_announcement) : true),
+        collegeTitleColor: displayConfig.collegeTitleColor || displayConfig.college_title_color || '#DF5E06',
+        collegeSubBg: displayConfig.collegeSubBg || displayConfig.college_sub_bg || '#155BB5',
+        collegeSubColor: displayConfig.collegeSubColor || displayConfig.college_sub_color || '#FFFFFF',
+        collegeAutoColor: displayConfig.collegeAutoColor || displayConfig.college_auto_color || '#C62828',
+        collegeBoxBorder: displayConfig.collegeBoxBorder || displayConfig.college_box_border || '#D0D7DE',
+        collegeBoxBg: displayConfig.collegeBoxBg || displayConfig.college_box_bg || '#FFFFFF',
+        senderId: displayConfig.senderId || window.__RCE_CLIENT_ID__,
+        version: Date.now(),
         updatedAt: Date.now()
       };
-
-      // Optional extra metadata preserved
-      if (displayConfig.scrollSpeed !== undefined || displayConfig.scroll_speed !== undefined) {
-        payload.scrollSpeed = parseInt(displayConfig.scrollSpeed || displayConfig.scroll_speed, 10) || 5;
-      }
-      if (displayConfig.accentColor || displayConfig.accent_color) {
-        payload.accentColor = displayConfig.accentColor || displayConfig.accent_color;
-      }
 
       await this.db.ref(DISPLAY_PATH).update(payload);
       this.lastDisplayData = payload;
       console.info('[Firebase] Display configuration synchronized to /display:', payload);
       return payload;
+    }
+
+    /**
+     * Synchronizes dashboard active theme preset across devices
+     */
+    async saveThemeSettings(themeConfig) {
+      if (!this.db) return;
+      try {
+        const payload = {
+          presetId: themeConfig.preset_id || themeConfig.presetId || 'rce_navy',
+          senderId: themeConfig.senderId || window.__RCE_CLIENT_ID__,
+          updatedAt: Date.now()
+        };
+        await this.db.ref('theme').set(payload);
+        this.lastThemeData = payload;
+        console.info('[Firebase] Theme synchronized across devices to /theme:', payload);
+      } catch (e) {
+        console.debug('[Firebase] Theme sync notice:', e);
+      }
     }
 
     /**
@@ -299,6 +366,15 @@
         this._displayCallbacks.add(cb);
         if (this.lastDisplayData !== null) {
           cb(this.lastDisplayData);
+        }
+      }
+    }
+
+    onThemeData(cb) {
+      if (typeof cb === 'function') {
+        this._themeCallbacks.add(cb);
+        if (this.lastThemeData !== null) {
+          cb(this.lastThemeData);
         }
       }
     }

@@ -286,6 +286,41 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(disp_data["time_source"], "esp32_sensor")
         self.assertEqual(disp_data["physical_sensor_connected"], True)
 
+    def test_sync_state_endpoint_multi_laptop(self):
+        """Verifies /api/sync-state returns synchronized display and theme states across multiple clients."""
+        # 1. Fetch initial sync state
+        res = self.client.get("/api/sync-state")
+        self.assertEqual(res.status_code, 200)
+        data = res.get_json()
+        self.assertEqual(data["status"], "success")
+        self.assertIn("display", data)
+        self.assertIn("theme", data)
+        self.assertIn("timestamp", data)
+        init_version = data["display"]["version"]
+
+        # 2. Login and update display config on Device A
+        self.client.post("/login", data={"username": "admin", "password": "rce@123"})
+        save_res = self.client.post("/api/display-config", json={
+            "main_title": "MULTI-LAPTOP SYNC TEST",
+            "announcement_text": "Live across all laptops",
+            "bg_color": "#123456"
+        })
+        self.assertEqual(save_res.status_code, 200)
+
+        # 3. Verify /api/sync-state increments version and reflects new data for Device B
+        sync_res = self.client.get("/api/sync-state")
+        self.assertEqual(sync_res.status_code, 200)
+        sync_data = sync_res.get_json()
+        self.assertGreater(sync_data["display"]["version"], init_version)
+        self.assertEqual(sync_data["display"]["config"]["main_title"], "MULTI-LAPTOP SYNC TEST")
+        self.assertEqual(sync_data["display"]["config"]["bg_color"], "#123456")
+
+        # 4. Update theme on Device A and verify Device B sync
+        theme_res = self.client.post("/api/theme/reset", json={"preset_id": "nordic_light"})
+        self.assertEqual(theme_res.status_code, 200)
+        theme_sync = self.client.get("/api/sync-state").get_json()
+        self.assertEqual(theme_sync["theme"]["preset_id"], "nordic_light")
+
     def test_firebase_config_endpoint(self):
         """Verifies /api/firebase-config provides public RTDB metadata for web clients."""
         res = self.client.get("/api/firebase-config")

@@ -3,6 +3,9 @@
  * Ramachandra College of Engineering, Vatluru, Eluru, Andhra Pradesh, India
  */
 
+// Unique identifier for this client session to differentiate local vs remote laptop edits
+window.__RCE_CLIENT_ID__ = window.__RCE_CLIENT_ID__ || ('client_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now());
+
 // Global Application State
 const AppState = {
   currentSection: 'overview',
@@ -30,6 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initAppearance();
   initDeviceSettings();
   initFirebaseIntegration();
+  initMultiLaptopSync();
 });
 
 /* ==========================================================================
@@ -859,25 +863,102 @@ function loadDisplayFromStorage() {
   }
 }
 
+function applyRemoteDisplaySync(disp) {
+  if (!disp) return;
+
+  const activeEl = document.activeElement;
+  const activeId = activeEl ? activeEl.id : null;
+
+  // 1. Text & Color Inputs
+  const fieldMap = [
+    { id: 'cfgCollegeName', val: disp.collegeName || disp.college_name },
+    { id: 'cfgHeading', val: disp.heading },
+    { id: 'cfgMainTitle', val: disp.mainTitle || disp.main_title },
+    { id: 'cfgSecondaryMessage', val: disp.secondaryMessage || disp.secondary_message },
+    { id: 'cfgAnnouncementText', val: disp.announcement || disp.announcement_text },
+    { id: 'cfgBgColor', val: disp.backgroundColor || disp.bg_color },
+    { id: 'cfgTextColor', val: disp.textColor || disp.text_color },
+    { id: 'cfgAccentColor', val: disp.accentColor || disp.accent_color },
+    { id: 'cfgScrollSpeed', val: disp.scrollSpeed || disp.scroll_speed },
+    { id: 'cfgFontSize', val: disp.fontSize || disp.font_size },
+    { id: 'cfgTextAlignment', val: disp.textAlignment || disp.text_alignment },
+    { id: 'cfgCollegeTitleColor', val: disp.collegeTitleColor || disp.college_title_color },
+    { id: 'cfgCollegeSubBg', val: disp.collegeSubBg || disp.college_sub_bg },
+    { id: 'cfgCollegeSubColor', val: disp.collegeSubColor || disp.college_sub_color },
+    { id: 'cfgCollegeAutoColor', val: disp.collegeAutoColor || disp.college_auto_color },
+    { id: 'cfgCollegeBoxBorder', val: disp.collegeBoxBorder || disp.college_box_border },
+    { id: 'cfgCollegeBoxBg', val: disp.collegeBoxBg || disp.college_box_bg }
+  ];
+
+  fieldMap.forEach(item => {
+    if (item.val !== undefined && item.val !== null && item.id !== activeId) {
+      setVal(item.id, item.val);
+      const hexSpan = document.getElementById('hex' + item.id.replace('cfg', ''));
+      if (hexSpan && String(item.val).startsWith('#')) {
+        hexSpan.textContent = String(item.val).toUpperCase();
+      }
+    }
+  });
+
+  // 2. Checkbox toggles
+  const checkMap = [
+    { id: 'cfgShowDateTime', val: disp.showDateTime ?? disp.show_datetime },
+    { id: 'cfgShowTemp', val: disp.showTemp ?? disp.show_temperature },
+    { id: 'cfgShowHum', val: disp.showHum ?? disp.show_humidity },
+    { id: 'cfgShowRain', val: disp.showRain ?? disp.show_rain_prob },
+    { id: 'cfgShowWeatherIcon', val: disp.showWeatherIcon ?? disp.show_weather_icon },
+    { id: 'cfgShowAnnouncement', val: disp.showAnnouncement ?? disp.show_announcement ?? disp.displayEnabled },
+    { id: 'cfgDisplayEnabled', val: disp.displayEnabled ?? disp.show_announcement }
+  ];
+
+  checkMap.forEach(item => {
+    if (item.val !== undefined && item.val !== null && item.id !== activeId) {
+      setCheck(item.id, Boolean(item.val));
+    }
+  });
+
+  // 3. Immediately refresh Live Outdoor LED Display Preview on this screen
+  updateLiveDisplayPreview();
+
+  // 4. Update status indicator pill
+  const statePill = document.getElementById('displayStatePill');
+  if (statePill) {
+    statePill.className = 'status-pill online';
+    statePill.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i> SYNCHRONIZED ACROSS DEVICES';
+  }
+}
+
 function initDisplayManagement() {
   const form = document.getElementById('formDisplayConfig');
   if (!form) return;
 
-  // 1. Immediately hydrate from localStorage (0ms latency, persists on any refresh!)
+  // 1. Immediately hydrate from localStorage (0ms latency, persists on any refresh)
   const cachedCfg = loadDisplayFromStorage();
   if (cachedCfg) {
     populateDisplayForm(cachedCfg);
     updateLiveDisplayPreview();
   }
 
-  // Debounced auto-save timer ensuring all headline/message/color edits persist permanently to server database
+  // Pull latest display settings from server so all laptops/devices load identical fresh state
+  fetch('/api/display-config').then(r => r.ok ? r.json() : null).then(data => {
+    if (data && data.config) {
+      applyRemoteDisplaySync(data.config);
+    }
+  }).catch(() => {});
+
+  // Debounced auto-save timer ensuring all edits persist to server & broadcast in real-time
   let displayAutoSaveTimer = null;
   function triggerDisplayAutoSave() {
     clearTimeout(displayAutoSaveTimer);
     displayAutoSaveTimer = setTimeout(async () => {
       const payload = collectDisplayFormData();
       payload._user_saved = true;
+      payload.senderId = window.__RCE_CLIENT_ID__;
       saveDisplayToStorage(payload);
+
+      // Instant broadcast to Firebase Realtime Database (so every open device updates in ~50ms)
+      syncDisplayToFirebase(payload);
+
       try {
         const res = await fetch('/api/display-config', {
           method: 'POST',
@@ -889,13 +970,13 @@ function initDisplayManagement() {
           const statePill = document.getElementById('displayStatePill');
           if (statePill) {
             statePill.className = 'status-pill online';
-            statePill.innerHTML = '<i class="fa-solid fa-check"></i> SAVED';
+            statePill.innerHTML = '<i class="fa-solid fa-check"></i> SAVED & SYNCED';
           }
         }
       } catch (e) {
         console.debug('Display auto-save tick error:', e);
       }
-    }, 700);
+    }, 400);
   }
 
   // Real-time two-way synchronization on input without losing user typing
@@ -1968,7 +2049,7 @@ async function loadTheme() {
   }
 }
 
-async function applyThemePreset(presetId) {
+async function applyThemePreset(presetId, shouldBroadcast = true) {
   // 1. Instant optimistic application (zero latency, single click)
   const meta = THEME_PRESETS_META[presetId];
   document.body.setAttribute('data-theme', presetId);
@@ -2011,24 +2092,32 @@ async function applyThemePreset(presetId) {
     if (hexAccent) hexAccent.textContent = meta.dash_accent.toUpperCase();
   }
 
-// Theme presets strictly customize dashboard UI colors without modifying outdoor LED screen
-
-  showToast(`Applied "${presetId.replace('_', ' ').toUpperCase()}" theme preset`, 'success');
-
   // 2. Persist to localStorage immediately
   try {
     localStorage.setItem(STORAGE_KEYS.ACTIVE_THEME, JSON.stringify({ preset_id: presetId, ...(meta || {}) }));
   } catch (e) {}
 
-  // 3. Persist to server in background
-  try {
-    await fetch('/api/theme/reset', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ preset_id: presetId })
-    });
-  } catch (err) {
-    console.warn('Theme persistence tick:', err);
+  if (shouldBroadcast) {
+    showToast(`Applied "${presetId.replace('_', ' ').toUpperCase()}" theme preset`, 'success');
+
+    // Broadcast across laptops via Firebase Realtime Database
+    if (window.RCEFirebaseService && window.RCEFirebaseService.isInitialized) {
+      window.RCEFirebaseService.saveThemeSettings({
+        preset_id: presetId,
+        senderId: window.__RCE_CLIENT_ID__
+      }).catch(() => {});
+    }
+
+    // 3. Persist to server in background
+    try {
+      await fetch('/api/theme/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ preset_id: presetId })
+      });
+    } catch (err) {
+      console.warn('Theme persistence tick:', err);
+    }
   }
 }
 
@@ -2283,22 +2372,12 @@ function showToast(message, type = 'info') {
 /* ==========================================================================
    12. FIREBASE REALTIME DATABASE INTEGRATION (TWO-WAY HARDWARE TELEMETRY)
    ========================================================================== */
-function syncDisplayToFirebase() {
+function syncDisplayToFirebase(customPayload = null) {
   if (window.RCEFirebaseService && window.RCEFirebaseService.isInitialized) {
-    const announcement = getVal('cfgAnnouncementText') || getVal('cfgMainTitle') || 'Welcome to Ramachandra College of Engineering';
-    const bg = getVal('cfgBgColor') || '#000000';
-    const text = getVal('cfgTextColor') || '#FFFFFF';
-    const enabled = getCheck('cfgDisplayEnabled');
-    const speed = parseInt(getVal('cfgScrollSpeed'), 10) || 5;
-    const accent = getVal('cfgAccentColor') || '#DF5E06';
-
+    const payload = customPayload || collectDisplayFormData();
     window.RCEFirebaseService.saveDisplaySettings({
-      announcement: announcement,
-      backgroundColor: bg,
-      textColor: text,
-      displayEnabled: enabled,
-      scrollSpeed: speed,
-      accentColor: accent
+      ...payload,
+      senderId: window.__RCE_CLIENT_ID__
     }).catch(err => {
       console.debug('[Firebase] Display sync notice:', err);
     });
@@ -2471,15 +2550,24 @@ function initFirebaseIntegration() {
     }
   });
 
-  // 3. Display Settings Listener from Firebase
+  // 3. Live Display Settings Listener from Firebase (Instant Cross-Device Sync)
   window.RCEFirebaseService.onDisplayData((disp) => {
     if (!disp) return;
-    const activeEl = document.activeElement;
-    const isEditing = activeEl && activeEl.closest('#formDisplayConfig');
-    if (!isEditing && !AppState.isDisplayFormDirty) {
-      if (disp.displayEnabled !== undefined) {
-        setCheck('cfgDisplayEnabled', Boolean(disp.displayEnabled));
-      }
+    if (disp.senderId && disp.senderId === window.__RCE_CLIENT_ID__) {
+      return; // Ignore local echo from this device
+    }
+    applyRemoteDisplaySync(disp);
+  });
+
+  // 4. Live Theme Preset Listener from Firebase (Instant Cross-Device Theme Sync)
+  window.RCEFirebaseService.onThemeData((thm) => {
+    if (!thm) return;
+    if (thm.senderId && thm.senderId === window.__RCE_CLIENT_ID__) {
+      return; // Ignore local echo from this device
+    }
+    if (thm.presetId && thm.presetId !== document.body.getAttribute('data-theme')) {
+      applyThemePreset(thm.presetId, false);
+      showToast(`Theme synchronized to "${thm.presetId.replace('_', ' ').toUpperCase()}" from another device`, 'info');
     }
   });
 
@@ -2487,4 +2575,55 @@ function initFirebaseIntegration() {
   window.RCEFirebaseService.init().catch(err => {
     console.debug('[Firebase] Service initialization handled:', err);
   });
+}
+
+/* ==========================================================================
+   13. MULTI-LAPTOP / MULTI-DEVICE REAL-TIME STATE SYNCHRONIZATION
+   ========================================================================== */
+function initMultiLaptopSync() {
+  let lastVer = null;
+  let lastDispUpdated = null;
+  let lastThmUpdated = null;
+  let lastThmPreset = null;
+
+  async function checkSync() {
+    try {
+      const res = await fetch('/api/sync-state');
+      if (!res.ok) return;
+      const data = await res.json();
+
+      // 1. Sync Display Settings if modified by another device
+      if (data.display && data.display.config) {
+        const v = data.display.version;
+        const u = data.display.updated_at;
+        if (lastVer !== null && (v !== lastVer || u !== lastDispUpdated)) {
+          // If this laptop is not actively dirty with uncommitted local edits, update it
+          if (!AppState.isDisplayFormDirty) {
+            applyRemoteDisplaySync(data.display.config);
+          }
+        }
+        lastVer = v;
+        lastDispUpdated = u;
+      }
+
+      // 2. Sync Theme if modified by another device
+      if (data.theme) {
+        const tu = data.theme.updated_at;
+        const tp = data.theme.preset_id;
+        if (lastThmUpdated !== null && (tu !== lastThmUpdated || tp !== lastThmPreset)) {
+          if (tp && tp !== document.body.getAttribute('data-theme')) {
+            applyThemePreset(tp, false); // false = do not re-broadcast
+          }
+        }
+        lastThmUpdated = tu;
+        lastThmPreset = tp;
+      }
+    } catch (e) {
+      // Background poll fail silent
+    }
+  }
+
+  // Initial check and recurring 1.5s interval
+  checkSync();
+  setInterval(checkSync, 1500);
 }
