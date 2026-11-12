@@ -3,79 +3,272 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Admin Login — RCE Smart Outdoor LED Information Board</title>
-  <!-- Google Fonts -->
+  <title>Admin Login &mdash; RAMACHANDRA COLLEGE OF ENGINEERING</title>
+  <meta name="description" content="Authorized Administrative Portal for RCE Smart Outdoor LED Information Display & Campus Weather Monitoring System.">
+  <!-- Google Fonts: Inter, Montserrat & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Montserrat:wght@600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body class="login-body">
-  <div class="login-wrapper">
-    <div class="login-card">
-      <div class="login-header">
-        <div class="login-logo-container">
-          <img src="{{ url_for('static', filename='images/college_logo.png') }}" 
-               alt="Ramachandra College of Engineering Logo" 
-               class="login-college-logo"
-               onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/college_logo.svg') }}';">
-        </div>
-        <h1 class="login-title">RAMACHANDRA</h1>
-        <h2 class="login-subtitle">COLLEGE OF ENGINEERING</h2>
-        <p class="login-campus-meta">Vatluru, Eluru, Andhra Pradesh | NAAC 'A' Grade</p>
-        <div class="login-system-badge">
-          <i class="fa-solid fa-microchip"></i> Outdoor LED Display Admin Portal
-        </div>
-      </div>
+<body class="premium-login-body">
+  <!-- Ambient Background Lighting & Texture -->
+  <div class="ambient-glow glow-top-left" aria-hidden="true"></div>
+  <div class="ambient-glow glow-bottom-right" aria-hidden="true"></div>
+  <div class="ambient-grid-overlay" aria-hidden="true"></div>
 
-      <!-- Flash Messages -->
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          {% for category, message in messages %}
-            <div class="alert alert-{{ category }}">
-              <i class="fa-solid {% if category == 'success' %}fa-circle-check{% elif category == 'danger' %}fa-triangle-exclamation{% else %}fa-circle-info{% endif %}"></i>
-              <span>{{ message }}</span>
+  <!-- Main Container -->
+  <main class="login-page-container">
+    <div class="login-portal-wrapper">
+      
+      <!-- =================================================================== -->
+      <!-- LEFT SECTION: Institutional Brand Showcase                          -->
+      <!-- =================================================================== -->
+      <section class="portal-brand-pane">
+        <div class="brand-pane-content">
+          <!-- College Logo -->
+          <div class="portal-logo-container">
+            <img src="{{ url_for('static', filename='images/college_logo.png') }}" 
+                 alt="Ramachandra College of Engineering Logo" 
+                 class="portal-college-logo"
+                 onerror="this.onerror=null; this.src='{{ url_for('static', filename='images/college_logo.svg') }}';">
+          </div>
+
+          <!-- Institutional Identity -->
+          <div class="portal-college-identity">
+            <h1 class="portal-college-title">RAMACHANDRA</h1>
+            <h2 class="portal-college-subtitle">COLLEGE OF ENGINEERING</h2>
+            <div class="portal-accreditation-pill">
+              <span class="pill-dot"></span>
+              <span>Autonomous Institution &bull; NAAC 'A' Grade</span>
             </div>
-          {% endfor %}
-        {% endif %}
-      {% endwith %}
+            <p class="portal-location">
+              <i class="fa-solid fa-location-dot"></i>
+              <span>Vatluru, Eluru, Andhra Pradesh &ndash; 534007</span>
+            </p>
+          </div>
 
-      <form action="{{ url_for('login') }}" method="POST" class="login-form">
-        <div class="form-group">
-          <label for="username"><i class="fa-solid fa-user-shield"></i> Username</label>
-          <div class="input-with-icon">
-            <input type="text" id="username" name="username" class="form-control" placeholder="Enter admin username" required autofocus>
+          <!-- Subtle Champagne Gold Divider -->
+          <div class="portal-gold-divider" aria-hidden="true">
+            <div class="divider-diamond"></div>
+          </div>
+
+          <!-- Smart Campus System Overview -->
+          <div class="portal-system-overview">
+            <h3 class="portal-system-tagline">Smart Campus. <span class="text-gold">Connected Future.</span></h3>
+            <p class="portal-system-desc">
+              Intelligent Weather Monitoring &amp; Digital Information Display System. Real-time campus-wide telemetry, dual-probe environmental telemetry, and dynamic LED messaging.
+            </p>
+          </div>
+
+          <!-- Technology Micro-Features -->
+          <div class="portal-feature-list">
+            <div class="portal-feature-item">
+              <div class="feature-icon-box">
+                <i class="fa-solid fa-cloud-bolt"></i>
+              </div>
+              <div class="feature-text">
+                <span class="feature-name">Real-Time Environmental Telemetry</span>
+                <span class="feature-meta">DHT22 Digital Sensor Probe &bull; Live Microclimate Tracking</span>
+              </div>
+            </div>
+
+            <div class="portal-feature-item">
+              <div class="feature-icon-box">
+                <i class="fa-solid fa-network-wired"></i>
+              </div>
+              <div class="feature-text">
+                <span class="feature-name">Sub-Second Multi-Client Sync</span>
+                <span class="feature-meta">Firebase Realtime Database &bull; Instant Multi-Screen Propagation</span>
+              </div>
+            </div>
+
+            <div class="portal-feature-item">
+              <div class="feature-icon-box">
+                <i class="fa-solid fa-microchip"></i>
+              </div>
+              <div class="feature-text">
+                <span class="feature-name">ESP32 RTOS &amp; Precision RTC</span>
+                <span class="feature-meta">DS3231 Temperature-Compensated Hardware Clock Sync</span>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div class="form-group">
-          <label for="password"><i class="fa-solid fa-lock"></i> Password</label>
-          <div class="input-with-icon">
-            <input type="password" id="password" name="password" class="form-control" placeholder="Enter admin password" required>
+        <div class="portal-brand-footer">
+          <span>&copy; 2026 Ramachandra College of Engineering &bull; All Rights Reserved</span>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- RIGHT SECTION: Premium Administrative Authentication Panel          -->
+      <!-- =================================================================== -->
+      <section class="portal-auth-pane">
+        <div class="auth-top-accent-line" aria-hidden="true"></div>
+
+        <div class="auth-pane-content">
+          <!-- Auth Header -->
+          <div class="auth-header">
+            <div class="auth-badge-icon">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <h2 class="auth-title">Welcome Back</h2>
+            <p class="auth-subtitle">
+              Sign in with your authorized institutional administrator credentials to access the LED command center.
+            </p>
           </div>
+
+          <!-- Flash Message Alerts -->
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              <div class="auth-alerts-container" role="alert" aria-live="polite">
+                {% for category, message in messages %}
+                  <div class="auth-alert alert-{{ category }}">
+                    <i class="fa-solid {% if category == 'success' %}fa-circle-check{% elif category == 'danger' %}fa-circle-exclamation{% else %}fa-circle-info{% endif %}"></i>
+                    <span>{{ message }}</span>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endif %}
+          {% endwith %}
+
+          <!-- Secure Login Form (No Exposed Credentials) -->
+          <form action="{{ url_for('login') }}" method="POST" class="premium-auth-form" id="adminLoginForm">
+            <!-- Username Field -->
+            <div class="form-field-group">
+              <label for="username" class="field-label">
+                <i class="fa-solid fa-user-shield"></i>
+                <span>Username</span>
+              </label>
+              <div class="input-container">
+                <i class="fa-solid fa-user field-leading-icon" aria-hidden="true"></i>
+                <input 
+                  type="text" 
+                  id="username" 
+                  name="username" 
+                  class="premium-input-field" 
+                  placeholder="Enter administrator username" 
+                  required 
+                  autofocus 
+                  autocomplete="username"
+                  spellcheck="false"
+                >
+              </div>
+            </div>
+
+            <!-- Password Field with Visibility Toggle -->
+            <div class="form-field-group">
+              <label for="password" class="field-label">
+                <i class="fa-solid fa-lock"></i>
+                <span>Password</span>
+              </label>
+              <div class="input-container">
+                <i class="fa-solid fa-key field-leading-icon" aria-hidden="true"></i>
+                <input 
+                  type="password" 
+                  id="password" 
+                  name="password" 
+                  class="premium-input-field has-toggle" 
+                  placeholder="Enter administrator password" 
+                  required 
+                  autocomplete="current-password"
+                >
+                <button 
+                  type="button" 
+                  class="password-visibility-btn" 
+                  id="togglePasswordBtn" 
+                  aria-label="Toggle password visibility" 
+                  title="Toggle password visibility"
+                >
+                  <i class="fa-solid fa-eye" id="togglePasswordIcon"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Security Badge (Confidential & Encrypted) -->
+            <div class="auth-security-badge">
+              <i class="fa-solid fa-lock-open text-gold"></i>
+              <span>Institutional SSL Encrypted &bull; Authorized Admin Access Only</span>
+            </div>
+
+            <!-- Premium Sign In Button -->
+            <button type="submit" class="btn-premium-signin" id="btnSignIn">
+              <span class="btn-content-ready" id="btnSignInReady">
+                <i class="fa-solid fa-right-to-bracket"></i>
+                <span>Sign In to Dashboard</span>
+              </span>
+              <span class="btn-content-loading" id="btnSignInLoading" style="display: none;">
+                <i class="fa-solid fa-circle-notch fa-spin"></i>
+                <span>Authenticating...</span>
+              </span>
+            </button>
+          </form>
         </div>
 
-        <div class="login-hints" style="background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(37, 99, 235, 0.2); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1.25rem; font-size: 0.85rem; color: var(--text-secondary, #94A3B8); line-height: 1.5;">
-          <div style="font-weight: 600; color: var(--text-primary, #F8FAFC); margin-bottom: 0.25rem;">
-            <i class="fa-solid fa-key text-warning"></i> Administrator Sign In
-          </div>
-          <div>Username: <strong style="color: var(--color-accent, #F59E0B);">RCE ADMIN</strong> or <code>admin</code></div>
-          <div>Password: <strong style="color: var(--color-accent, #F59E0B);">rce@123</strong> or <code>admin</code></div>
-        </div>
+        <!-- Institutional Footer -->
+        <footer class="portal-pane-footer">
+          <p class="footer-primary-text">Smart Outdoor LED Information Display System</p>
+          <p class="footer-secondary-text">RAMACHANDRA COLLEGE OF ENGINEERING | VATLURU, ELURU</p>
+        </footer>
+      </section>
 
-        <button type="submit" class="btn btn-primary btn-block btn-login">
-          <i class="fa-solid fa-right-to-bracket"></i> Sign In to Dashboard
-        </button>
-      </form>
-
-      <div class="login-footer">
-        <p>Project: Smart Outdoor LED Information Board</p>
-        <p class="text-muted">Department of Electronics & Communication Engineering / CSE</p>
-      </div>
     </div>
-  </div>
+  </main>
+
+  <!-- Interactive JavaScript: Password Visibility & Submit Spinner -->
+  <script>
+    (function () {
+      'use strict';
+
+      // 1. Password Visibility Toggle
+      var toggleBtn = document.getElementById('togglePasswordBtn');
+      var passwordInput = document.getElementById('password');
+      var toggleIcon = document.getElementById('togglePasswordIcon');
+
+      if (toggleBtn && passwordInput && toggleIcon) {
+        toggleBtn.addEventListener('click', function () {
+          var isPassword = passwordInput.getAttribute('type') === 'password';
+          if (isPassword) {
+            passwordInput.setAttribute('type', 'text');
+            toggleIcon.classList.remove('fa-eye');
+            toggleIcon.classList.add('fa-eye-slash');
+            toggleBtn.setAttribute('aria-label', 'Hide password');
+            toggleBtn.setAttribute('title', 'Hide password');
+          } else {
+            passwordInput.setAttribute('type', 'password');
+            toggleIcon.classList.remove('fa-eye-slash');
+            toggleIcon.classList.add('fa-eye');
+            toggleBtn.setAttribute('aria-label', 'Show password');
+            toggleBtn.setAttribute('title', 'Show password');
+          }
+          passwordInput.focus();
+        });
+      }
+
+      // 2. Form Submission Loading State
+      var loginForm = document.getElementById('adminLoginForm');
+      var btnSignIn = document.getElementById('btnSignIn');
+      var readyContent = document.getElementById('btnSignInReady');
+      var loadingContent = document.getElementById('btnSignInLoading');
+
+      if (loginForm && btnSignIn && readyContent && loadingContent) {
+        loginForm.addEventListener('submit', function () {
+          // Verify required fields before triggering loading state
+          var usernameVal = (document.getElementById('username') || {}).value || '';
+          var passwordVal = (document.getElementById('password') || {}).value || '';
+
+          if (usernameVal.trim() && passwordVal.trim()) {
+            btnSignIn.disabled = true;
+            btnSignIn.classList.add('loading');
+            readyContent.style.display = 'none';
+            loadingContent.style.display = 'inline-flex';
+            // Allow form submission to proceed
+          }
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
-

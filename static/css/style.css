@@ -238,113 +238,663 @@ body {
 }
 
 /* -------------------------------------------------------------------------- */
-/* LOGIN PAGE STYLING                                                         */
+/* PREMIUM ENTERPRISE LOGIN PORTAL STYLING                                    */
 /* -------------------------------------------------------------------------- */
-.login-body {
+.premium-login-body {
   min-height: 100vh;
+  margin: 0;
+  padding: 0;
+  background-color: #081426;
+  color: #F8FAFC;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle at 50% 20%, #112240 0%, #07101E 100%);
-  padding: 1.5rem;
+  position: relative;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
-.login-wrapper {
+/* Ambient Background Lighting Effects */
+.ambient-glow {
+  position: fixed;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(120px);
+  z-index: 0;
+  opacity: 0.65;
+  transition: opacity 0.5s ease;
+}
+
+.glow-top-left {
+  width: 580px;
+  height: 580px;
+  top: -120px;
+  left: -100px;
+  background: radial-gradient(circle, rgba(214, 173, 96, 0.12) 0%, rgba(16, 37, 68, 0.25) 55%, transparent 75%);
+}
+
+.glow-bottom-right {
+  width: 680px;
+  height: 680px;
+  bottom: -150px;
+  right: -120px;
+  background: radial-gradient(circle, rgba(16, 37, 68, 0.9) 0%, rgba(8, 20, 38, 0.4) 60%, transparent 80%);
+}
+
+.ambient-grid-overlay {
+  position: fixed;
+  inset: 0;
+  background-image: radial-gradient(rgba(170, 183, 200, 0.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Main Container */
+.login-page-container {
+  position: relative;
+  z-index: 2;
   width: 100%;
-  max-width: 480px;
-}
-
-.login-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: 2.5rem;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-}
-
-.login-header {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-
-.login-logo-container {
-  margin-bottom: 1.2rem;
+  padding: 2.5rem 1.25rem;
   display: flex;
+  align-items: center;
   justify-content: center;
 }
 
-.login-college-logo {
-  max-width: 280px;
-  height: auto;
-  border-radius: var(--radius-sm);
+.login-portal-wrapper {
+  width: 100%;
+  max-width: 1140px;
+  min-height: 640px;
+  background: rgba(16, 37, 68, 0.6);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(214, 173, 96, 0.22);
+  border-radius: 24px;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  box-shadow: 
+    0 25px 70px -15px rgba(0, 0, 0, 0.75),
+    0 0 45px rgba(214, 173, 96, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  animation: portalFadeIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-.login-title {
-  font-size: 1.7rem;
-  font-weight: 800;
-  color: var(--text-primary);
-  letter-spacing: 0.5px;
+@keyframes portalFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-.login-subtitle {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: var(--color-accent);
-  letter-spacing: 1px;
-  margin-bottom: 0.4rem;
-}
-
-.login-campus-meta {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.login-system-badge {
-  display: inline-block;
-  margin-top: 0.8rem;
-  padding: 0.35rem 0.85rem;
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.3);
-  border-radius: var(--radius-full);
-  color: var(--color-accent);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.login-form {
+/* LEFT SECTION: Brand Showcase */
+.portal-brand-pane {
+  background: linear-gradient(150deg, rgba(16, 37, 68, 0.88) 0%, rgba(8, 20, 38, 0.96) 100%);
+  border-right: 1px solid rgba(170, 183, 200, 0.12);
+  padding: 3.5rem 3rem 2.5rem 3rem;
   display: flex;
   flex-direction: column;
-  gap: 1.2rem;
+  justify-content: space-between;
+  position: relative;
 }
 
-.login-hints {
-  font-size: 0.8rem;
-  color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.03);
-  padding: 0.5rem 0.8rem;
-  border-radius: var(--radius-sm);
-  border: 1px dashed var(--border-color);
+.brand-pane-content {
+  display: flex;
+  flex-direction: column;
 }
 
-.login-hints code {
-  color: var(--color-accent);
-  font-family: var(--font-mono);
+.portal-logo-container {
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
 }
 
-.btn-login {
-  margin-top: 0.5rem;
-  padding: 0.85rem;
-  font-size: 1rem;
+.portal-college-logo {
+  max-width: 290px;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.35));
+  transition: transform 0.3s ease;
+}
+
+.portal-college-logo:hover {
+  transform: translateY(-2px);
+}
+
+.portal-college-identity {
+  margin-bottom: 1.5rem;
+}
+
+.portal-college-title {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #F8FAFC;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  margin: 0;
+}
+
+.portal-college-subtitle {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: #D6AD60; /* Champagne Gold */
+  letter-spacing: 0.06em;
+  margin: 0.3rem 0 0.85rem 0;
+}
+
+.portal-accreditation-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.85rem;
+  background: rgba(214, 173, 96, 0.1);
+  border: 1px solid rgba(214, 173, 96, 0.3);
+  border-radius: 9999px;
+  color: #D6AD60;
+  font-size: 0.76rem;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-bottom: 0.65rem;
 }
 
-.login-footer {
+.pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #D6AD60;
+  box-shadow: 0 0 8px #D6AD60;
+}
+
+.portal-location {
+  font-size: 0.84rem;
+  color: #AAB7C8;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.portal-location i {
+  color: #D6AD60;
+  font-size: 0.8rem;
+}
+
+.portal-gold-divider {
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(214, 173, 96, 0.4), transparent);
+  margin: 1.6rem 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.divider-diamond {
+  width: 6px;
+  height: 6px;
+  background: #D6AD60;
+  transform: rotate(45deg);
+  box-shadow: 0 0 6px #D6AD60;
+}
+
+.portal-system-overview {
+  margin-bottom: 1rem;
+}
+
+.portal-system-tagline {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  margin: 0 0 0.4rem 0;
+  letter-spacing: -0.01em;
+}
+
+.text-gold {
+  color: #D6AD60;
+}
+
+.portal-system-desc {
+  font-size: 0.88rem;
+  color: #AAB7C8;
+  line-height: 1.5;
+  margin: 0 0 1.5rem 0;
+}
+
+.portal-feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.portal-feature-item {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.65rem 0.9rem;
+  background: rgba(16, 31, 53, 0.6);
+  border: 1px solid rgba(170, 183, 200, 0.12);
+  border-radius: 12px;
+  transition: all 0.25s ease;
+}
+
+.portal-feature-item:hover {
+  background: rgba(16, 31, 53, 0.85);
+  border-color: rgba(214, 173, 96, 0.3);
+  transform: translateX(3px);
+}
+
+.feature-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: rgba(214, 173, 96, 0.12);
+  color: #D6AD60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.feature-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.feature-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #F8FAFC;
+}
+
+.feature-meta {
+  font-size: 0.74rem;
+  color: #AAB7C8;
+}
+
+.portal-brand-footer {
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(170, 183, 200, 0.1);
+  font-size: 0.76rem;
+  color: #AAB7C8;
+  letter-spacing: 0.02em;
+}
+
+/* RIGHT SECTION: Auth Portal */
+.portal-auth-pane {
+  background: #081426;
+  padding: 3.5rem 3rem 2.5rem 3rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+}
+
+.auth-top-accent-line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #D6AD60 40%, #E2BE76 60%, transparent);
+}
+
+.auth-pane-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-header {
+  margin-bottom: 2rem;
+}
+
+.auth-badge-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(214, 173, 96, 0.12);
+  border: 1px solid rgba(214, 173, 96, 0.3);
+  color: #D6AD60;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 4px 14px rgba(214, 173, 96, 0.15);
+}
+
+.auth-title {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.5rem 0;
+}
+
+.auth-subtitle {
+  font-size: 0.88rem;
+  color: #AAB7C8;
+  line-height: 1.55;
+  margin: 0;
+}
+
+/* Flash Alerts */
+.auth-alerts-container {
+  margin-bottom: 1.5rem;
+}
+
+.auth-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  margin-bottom: 0.75rem;
+}
+
+.auth-alert.alert-danger {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #FCA5A5;
+}
+
+.auth-alert.alert-success {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6EE7B7;
+}
+
+.auth-alert.alert-info {
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #7DD3FC;
+}
+
+/* Form Groups & Inputs */
+.premium-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.form-field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.field-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #F8FAFC;
+  letter-spacing: 0.01em;
+}
+
+.field-label i {
+  color: #D6AD60;
+  font-size: 0.85rem;
+}
+
+.input-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.field-leading-icon {
+  position: absolute;
+  left: 1rem;
+  color: #AAB7C8;
+  font-size: 0.95rem;
+  pointer-events: none;
+  transition: color 0.25s ease;
+}
+
+.premium-input-field {
+  width: 100%;
+  height: 48px;
+  background-color: #101F35;
+  border: 1px solid rgba(170, 183, 200, 0.18);
+  border-radius: 12px;
+  padding: 0 1rem 0 2.75rem;
+  color: #F8FAFC;
+  font-family: inherit;
+  font-size: 0.92rem;
+  outline: none;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.premium-input-field.has-toggle {
+  padding-right: 2.85rem;
+}
+
+.premium-input-field::placeholder {
+  color: rgba(170, 183, 200, 0.45);
+  font-size: 0.88rem;
+}
+
+.premium-input-field:focus {
+  background-color: #122540;
+  border-color: #D6AD60;
+  box-shadow: 0 0 0 3px rgba(214, 173, 96, 0.25);
+}
+
+.input-container:focus-within .field-leading-icon {
+  color: #D6AD60;
+}
+
+/* Password Visibility Toggle */
+.password-visibility-btn {
+  position: absolute;
+  right: 0.85rem;
+  background: transparent;
+  border: none;
+  color: #AAB7C8;
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 0.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  transition: all 0.2s ease;
+}
+
+.password-visibility-btn:hover {
+  color: #D6AD60;
+  background: rgba(214, 173, 96, 0.08);
+}
+
+.password-visibility-btn:focus-visible {
+  outline: 2px solid #D6AD60;
+}
+
+/* Security Notice */
+.auth-security-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.77rem;
+  color: #AAB7C8;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(16, 31, 53, 0.4);
+  border: 1px solid rgba(170, 183, 200, 0.08);
+}
+
+/* Premium Sign In Button */
+.btn-premium-signin {
+  margin-top: 0.5rem;
+  width: 100%;
+  height: 50px;
+  background: linear-gradient(135deg, #D6AD60 0%, #C49B4B 100%);
+  border: 1px solid #E2BE76;
+  border-radius: 12px;
+  color: #081426;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  box-shadow: 0 6px 20px rgba(214, 173, 96, 0.32);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-premium-signin::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+  transition: left 0.6s ease;
+}
+
+.btn-premium-signin:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(214, 173, 96, 0.45);
+  background: linear-gradient(135deg, #E0B86C 0%, #CE9F47 100%);
+}
+
+.btn-premium-signin:hover:not(:disabled)::after {
+  left: 100%;
+}
+
+.btn-premium-signin:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 4px 14px rgba(214, 173, 96, 0.3);
+}
+
+.btn-premium-signin:disabled,
+.btn-premium-signin.loading {
+  opacity: 0.8;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-content-ready,
+.btn-content-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+/* Footer in Auth Pane */
+.portal-pane-footer {
   margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(170, 183, 200, 0.1);
   text-align: center;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-  border-top: 1px solid var(--border-color);
-  padding-top: 1rem;
+}
+
+.footer-primary-text {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #F8FAFC;
+  margin: 0 0 0.25rem 0;
+  letter-spacing: 0.02em;
+}
+
+.footer-secondary-text {
+  font-size: 0.72rem;
+  color: #AAB7C8;
+  margin: 0;
+  letter-spacing: 0.04em;
+}
+
+/* ==========================================================================
+   RESPONSIVE DESIGN ADAPTATIONS FOR LOGIN PORTAL
+   ========================================================================== */
+@media (max-width: 991px) {
+  .login-portal-wrapper {
+    grid-template-columns: 1fr;
+    max-width: 580px;
+  }
+
+  .portal-brand-pane {
+    border-right: none;
+    border-bottom: 1px solid rgba(170, 183, 200, 0.12);
+    padding: 2.5rem 2rem 2rem 2rem;
+  }
+
+  .portal-feature-list {
+    display: none; /* Keep mobile/tablet clean and focused on login */
+  }
+
+  .portal-auth-pane {
+    padding: 2.5rem 2rem 2rem 2rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .login-page-container {
+    padding: 1rem 0.75rem;
+  }
+
+  .login-portal-wrapper {
+    border-radius: 18px;
+  }
+
+  .portal-brand-pane {
+    padding: 2rem 1.5rem 1.5rem 1.5rem;
+  }
+
+  .portal-college-logo {
+    max-width: 230px;
+  }
+
+  .portal-college-title {
+    font-size: 1.5rem;
+  }
+
+  .portal-college-subtitle {
+    font-size: 0.98rem;
+  }
+
+  .portal-auth-pane {
+    padding: 2rem 1.5rem 1.5rem 1.5rem;
+  }
+
+  .auth-title {
+    font-size: 1.55rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-portal-wrapper {
+    animation: none;
+  }
+  .btn-premium-signin,
+  .premium-input-field,
+  .portal-feature-item {
+    transition: none;
+  }
+  .btn-premium-signin::after {
+    display: none;
+  }
 }
 
 /* -------------------------------------------------------------------------- */
