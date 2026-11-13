@@ -52,15 +52,15 @@
       <!-- Sidebar Brand / Logo -->
       <div class="sidebar-brand">
         <div class="college-logo-wrapper">
-          <img src="{{ url_for('static', filename='images/rce_logo_official.png') }}" 
-               alt="Ramachandra College of Engineering" 
+          <img src="{{ url_for('static', filename='images/rce_logo.png') }}" 
+               alt="RCE Weather Station" 
                class="brand-logo"
                id="brandLogoImg"
-               onerror="this.onerror=null; this.src='/static/images/rce_logo_official.png';">
+               onerror="this.onerror=null; this.src='/static/images/rce_logo.png';">
         </div>
         <div class="brand-text">
-          <span class="brand-title">RCE DISPLAY</span>
-          <span class="brand-subtitle">Smart LED Signage</span>
+          <span class="brand-title">RCE WEATHER</span>
+          <span class="brand-subtitle">STATION</span>
         </div>
         <button class="sidebar-close-btn" id="sidebarCloseBtn" aria-label="Close Sidebar">
           <i class="fa-solid fa-xmark"></i>
@@ -123,13 +123,6 @@
 
       <!-- Sidebar Footer / Status & User Profile -->
       <div class="sidebar-footer">
-        <div class="hardware-status-card">
-          <div class="hw-status-indicator" id="sidebarHwDot"></div>
-          <div class="hw-status-details">
-            <span class="hw-title">ESP32 Hardware</span>
-            <span class="hw-state" id="sidebarHwState">Checking...</span>
-          </div>
-        </div>
         <div class="user-profile-bar">
           <div class="user-avatar">
             <i class="fa-solid fa-user-shield"></i>
@@ -156,10 +149,6 @@
           <button class="mobile-toggle-btn" id="mobileToggleBtn" aria-label="Toggle navigation menu">
             <i class="fa-solid fa-bars"></i>
           </button>
-          <div class="header-college-branding">
-            <h1 class="header-college-name">RAMACHANDRA COLLEGE OF ENGINEERING</h1>
-            <p class="header-college-sub">Smart Outdoor LED Information Display Board | Vatluru, Eluru, AP</p>
-          </div>
         </div>
 
         <div class="header-right">
@@ -178,17 +167,6 @@
             <span class="firebase-status-dot" id="firebaseStatusDot"></span>
             <span id="firebaseStatusLabel">FIREBASE: CONNECTING</span>
           </div>
-
-          <!-- Ambient Weather Audio Toggle Pill -->
-          <button type="button" class="weather-sound-pill" id="weatherSoundToggle" title="Toggle Ambient Rain/Thunder Audio (Muted by Default)">
-            <i class="fa-solid fa-volume-xmark" id="weatherSoundIcon"></i>
-            <span id="weatherSoundLabel">Sound FX</span>
-            <span class="sound-wave-icon" aria-hidden="true">
-              <span class="sound-wave-bar"></span>
-              <span class="sound-wave-bar"></span>
-              <span class="sound-wave-bar"></span>
-            </span>
-          </button>
 
           <!-- Quick Refresh Button -->
           <button class="btn-header-action" id="btnGlobalRefresh" title="Refresh Live Data">
@@ -416,78 +394,6 @@
                   <span id="miniLedHwNotice" class="text-muted">
                     <i class="fa-solid fa-circle-info"></i> Preview only — LED device not connected
                   </span>
-                </div>
-              </div>
-            </div>
-
-            <!-- ESP32 & Node Hardware Status Card -->
-            <div class="card hardware-card">
-              <div class="card-header">
-                <div class="card-title">
-                  <i class="fa-solid fa-microchip"></i> Node & Connectivity Status
-                </div>
-                <div class="d-flex gap-2">
-                  <button class="btn btn-xs btn-outline" id="btnPingHardware">
-                    <i class="fa-solid fa-signal"></i> Ping ESP32
-                  </button>
-                  <button class="btn btn-xs btn-outline" id="btnSyncHardware">
-                    <i class="fa-solid fa-cloud-arrow-down"></i> Sync
-                  </button>
-                </div>
-              </div>
-              <div class="card-body">
-                <div class="status-summary-list">
-                  <div class="status-summary-item">
-                    <span class="item-title">ESP32 Sensor Unit</span>
-                    <span class="item-badge online" id="statusBadgeEsp32">ONLINE (DEMO)</span>
-                  </div>
-                  <div class="status-summary-item">
-                    <span class="item-title">ESP32 Target URL</span>
-                    <span class="item-value font-mono text-accent" id="statusEsp32Url">http://192.168.68.72</span>
-                  </div>
-                  <div class="status-summary-item">
-                    <span class="item-title">Device ID</span>
-                    <span class="item-value font-mono" id="statusDeviceId">ESP32-DEMO-SIM</span>
-                  </div>
-                  <div class="status-summary-item">
-                    <span class="item-title">Operating Mode</span>
-                    <span class="item-badge simulated" id="statusOperatingMode">Simulated Demo</span>
-                  </div>
-                  <div class="status-summary-item">
-                    <span class="item-title">Sensor Last Heard</span>
-                    <span class="item-value" id="statusLastHeard">Just now</span>
-                  </div>
-                  <div class="status-summary-item">
-                    <span class="item-title">Firebase Realtime DB</span>
-                    <span class="item-badge" id="nodeStatusFirebaseBadge" style="background: rgba(245, 158, 11, 0.15); color: #F59E0B; border: 1px solid #F59E0B;">
-                      <i class="fa-solid fa-spinner fa-spin"></i> Connecting...
-                    </span>
-                  </div>
-                  <div class="status-summary-item">
-                    <span class="item-title">Firebase RTDB Paths</span>
-                    <span class="item-value font-mono text-accent" style="font-size: 0.78rem;">/sensors/current &bull; /display</span>
-                  </div>
-                  <div class="status-summary-item">
-                    <span class="item-title">Weather API Source</span>
-                    <span class="item-value font-mono">Open-Meteo v1</span>
-                  </div>
-                  <div class="status-summary-item">
-                    <span class="item-title">Physical LED Controller</span>
-                    <span class="item-badge offline" id="statusBadgeLedController">Not Connected</span>
-                  </div>
-                </div>
-
-                <div class="simulator-quick-controls">
-                  <label class="switch-label">
-                    <span>Developer Demo Simulator:</span>
-                    <label class="switch">
-                      <input type="checkbox" id="switchDemoModeQuick" checked>
-                      <span class="slider round"></span>
-                    </label>
-                  </label>
-                  <button class="btn btn-xs btn-primary" id="btnSimulateTickQuick">
-                    <i class="fa-solid fa-bolt"></i> Generate Sensor Tick
-                  </button>
                 </div>
               </div>
             </div>
@@ -1957,9 +1863,7 @@ void loop() {
   <!-- Weather-Reactive Ambient Effects Modules -->
   <script src="{{ url_for('static', filename='js/weatherEffects/canvasRenderer.js') }}?v=20261113_lock1"></script>
   <script src="{{ url_for('static', filename='js/weatherEffects/skyRenderer.js') }}?v=20261113_lock1"></script>
-  <script src="{{ url_for('static', filename='js/weatherEffects/audioManager.js') }}?v=20261113_lock1"></script>
   <script src="{{ url_for('static', filename='js/weatherEffects/effectsManager.js') }}?v=20261113_lock1"></script>
-  <script src="{{ url_for('static', filename='js/weatherEffects/demoSwitcher.js') }}?v=20261113_lock1"></script>
 </body>
 </html>
 
