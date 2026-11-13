@@ -17,7 +17,21 @@ const AppState = {
   displayConfig: null,
   isDisplayFormDirty: false,
   activeAnnouncements: [],
-  chartRange: '24h'
+  chartRange: '24h',
+  firebaseLiveConnected: false,
+  firebasePollInterval: null,
+  firebaseChartInterval: null,
+  lastFirebaseSensor: null,
+  lastFirebaseHistory: null
+};
+
+// Firebase Realtime Database Endpoints & Fallback Backend Proxies
+const FIREBASE_RTDB_CONFIG = {
+  baseURL: 'https://rce-smart-campus-default-rtdb.asia-southeast1.firebasedatabase.app',
+  latestURL: 'https://rce-smart-campus-default-rtdb.asia-southeast1.firebasedatabase.app/sensor/latest.json',
+  historyURL: 'https://rce-smart-campus-default-rtdb.asia-southeast1.firebasedatabase.app/readings.json?orderBy="$key"&limitToLast=30',
+  proxyLatestURL: '/api/firebase/sensor/latest',
+  proxyHistoryURL: '/api/firebase/readings?limitToLast=30'
 };
 
 // Document Ready Initialization
@@ -35,6 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initDeviceSettings();
   initFirebaseIntegration();
   initMultiLaptopSync();
+  initFirebaseLiveTelemetry();
 });
 
 /* ==========================================================================
@@ -330,6 +345,11 @@ async function fetchStatus() {
 }
 
 async function fetchSensorData() {
+  if (AppState.firebaseLiveConnected) {
+    // Live Firebase Realtime Database is actively streaming hardware sensor telemetry;
+    // prevent local SQLite polling from overwriting live DHT22 readings.
+    return;
+  }
   const res = await fetch('/api/sensor-data/latest');
   if (!res.ok) return;
   const data = await res.json();
@@ -698,55 +718,127 @@ async function loadTrendChart(range = currentTrendRange) {
   if (!ctx) return;
 
   try {
-    const res = await fetch(`/api/sensor-data/history?limit=100`);
-    let readings = [];
-    if (res.ok) {
-      const data = await res.json();
-      readings = (data.readings || []).slice().reverse(); // Oldest to newest
+    let rawReadings = null;
+    let fetchError = null;
+
+    // Requirement 3: Fill chart with history from /readings.json?orderBy="$key"&limitToLast=30
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4500);
+      const res = await fetch(FIREBASE_RTDB_CONFIG.historyURL, {
+        signal: controller.signal,
+        cache: 'no-store'
+      });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        rawReadings = await res.json();
+      } else {
+        throw new Error(`HTTP ${res.status}`);
+      }
+    } catch (directErr) {
+      try {
+        const res = await fetch(FIREBASE_RTDB_CONFIG.proxyHistoryURL, { cache: 'no-store' });
+        if (res.ok) {
+          rawReadings = await res.json();
+        } else {
+          throw new Error(`Proxy HTTP ${res.status}`);
+        }
+      } catch (proxyErr) {
+        fetchError = directErr.message || proxyErr.message;
+      }
     }
 
-    const now = Date.now();
-    const rangeHours = { '6h': 6, '12h': 12, '24h': 24, 'all': 999999 };
-    const maxAgeMs = (rangeHours[range] || 24) * 3600 * 1000;
+    let records = [];
+    if (rawReadings && typeof rawReadings === 'object') {
+      if (Array.isArray(rawReadings)) {
+        records = rawReadings.filter(Boolean);
+      } else {
+        records = Object.entries(rawReadings).map(([key, val]) => ({
+          key: key,
+          ...val
+        }));
+      }
 
-    const filtered = readings.filter(r => {
-      const t = new Date(r.timestamp).getTime();
-      return !isNaN(t) && (now - t) <= maxAgeMs;
-    });
+      // Chronological sort: oldest to newest by ts
+      records.sort((a, b) => {
+        const tsA = Number(a.ts || a.timestamp || 0);
+        const tsB = Number(b.ts || b.timestamp || 0);
+        return tsA - tsB;
+      });
+
+      // Keep last 30 readings
+      records = records.slice(-30);
+    }
 
     let labels = [];
     let temps = [];
     let hums = [];
 
-    // If physical sensor readings in this range are sufficient (>= 4 points), use them
-    if (filtered.length >= 4) {
-      labels = filtered.map(r => {
-        const d = new Date(r.timestamp);
-        return isNaN(d.getTime()) ? r.timestamp : d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+    if (records.length > 0) {
+      labels = records.map(r => {
+        const tsSec = Number(r.ts || r.timestamp || 0);
+        const d = new Date(tsSec > 1e11 ? tsSec : tsSec * 1000);
+        return isNaN(d.getTime()) ? '--:--' : d.toLocaleTimeString('en-US', {
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: true
+        });
       });
-      temps = filtered.map(r => Number(r.temperature || 0).toFixed(1));
-      hums = filtered.map(r => Math.round(r.humidity || 0));
+
+      temps = records.map(r => {
+        const v = typeof r.temp === 'number' ? r.temp : parseFloat(r.temp || r.temperature || 0);
+        return isNaN(v) ? 0 : Number(v.toFixed(1));
+      });
+
+      hums = records.map(r => {
+        const v = typeof r.humidity === 'number' ? r.humidity : parseFloat(r.humidity || 0);
+        return isNaN(v) ? 0 : Number(v.toFixed(1));
+      });
     } else {
-      // Accurate Open-Meteo hourly meteorological dataset for RCE campus
-      let weatherData = AppState.lastWeather;
-      if (!weatherData || !weatherData.hourly_trends) {
-        const wRes = await fetch('/api/weather');
-        if (wRes.ok) weatherData = await wRes.json();
+      // Fallback to local SQLite history or Open-Meteo hourly trends if Firebase history not yet populated
+      const res = await fetch(`/api/sensor-data/history?limit=100`);
+      let readings = [];
+      if (res.ok) {
+        const data = await res.json();
+        readings = (data.readings || []).slice().reverse(); // Oldest to newest
       }
 
-      const hourlyTrends = (weatherData && (weatherData.hourly_trends || weatherData.hourly_forecast)) || [];
-      const count = range === '6h' ? 6 : (range === '12h' ? 12 : 24);
-      const points = hourlyTrends.slice(0, count);
+      const now = Date.now();
+      const rangeHours = { '6h': 6, '12h': 12, '24h': 24, 'all': 999999 };
+      const maxAgeMs = (rangeHours[range] || 24) * 3600 * 1000;
 
-      if (points.length > 0) {
-        labels = points.map(p => p.display_time || p.time || '--');
-        temps = points.map(p => (p.temperature !== null && p.temperature !== undefined) ? Number(p.temperature).toFixed(1) : '28.5');
-        hums = points.map(p => (p.humidity !== null && p.humidity !== undefined) ? Math.round(p.humidity) : (p.rain_probability || 65));
+      const filtered = readings.filter(r => {
+        const t = new Date(r.timestamp).getTime();
+        return !isNaN(t) && (now - t) <= maxAgeMs;
+      });
+
+      if (filtered.length >= 4) {
+        labels = filtered.map(r => {
+          const d = new Date(r.timestamp);
+          return isNaN(d.getTime()) ? r.timestamp : d.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+        });
+        temps = filtered.map(r => Number(r.temperature || 0).toFixed(1));
+        hums = filtered.map(r => Math.round(r.humidity || 0));
       } else {
-        // Fallback smooth trend
-        labels = ['08:00 AM', '10:00 AM', '12:00 PM', '02:00 PM', '04:00 PM', '06:00 PM'];
-        temps = [27.2, 29.8, 32.1, 31.4, 29.5, 28.0];
-        hums = [78, 68, 62, 65, 71, 76];
+        let weatherData = AppState.lastWeather;
+        if (!weatherData || !weatherData.hourly_trends) {
+          const wRes = await fetch('/api/weather');
+          if (wRes.ok) weatherData = await wRes.json();
+        }
+
+        const hourlyTrends = (weatherData && (weatherData.hourly_trends || weatherData.hourly_forecast)) || [];
+        const count = range === '6h' ? 6 : (range === '12h' ? 12 : 24);
+        const points = hourlyTrends.slice(0, count);
+
+        if (points.length > 0) {
+          labels = points.map(p => p.display_time || p.time || '--');
+          temps = points.map(p => (p.temperature !== null && p.temperature !== undefined) ? Number(p.temperature).toFixed(1) : '28.5');
+          hums = points.map(p => (p.humidity !== null && p.humidity !== undefined) ? Math.round(p.humidity) : (p.rain_probability || 65));
+        } else {
+          labels = ['08:00 AM', '10:00 AM', '12:00 PM', '02:00 PM', '04:00 PM', '06:00 PM'];
+          temps = [27.2, 29.8, 32.1, 31.4, 29.5, 28.0];
+          hums = [78, 68, 62, 65, 71, 76];
+        }
       }
     }
 
@@ -2625,6 +2717,245 @@ function initFirebaseIntegration() {
   window.RCEFirebaseService.init().catch(err => {
     console.debug('[Firebase] Service initialization handled:', err);
   });
+}
+
+/* ==========================================================================
+   FIREBASE REALTIME DATABASE LIVE TELEMETRY & 5-SECOND POLLING
+   ========================================================================== */
+async function fetchFirebaseLatest() {
+  const alertBanner = document.getElementById('systemAlertBanner');
+  const alertText = document.getElementById('systemAlertText');
+  const alertIcon = document.getElementById('systemAlertIcon');
+  const pill = document.getElementById('firebaseStatusPill');
+  const dot = document.getElementById('firebaseStatusDot');
+  const label = document.getElementById('firebaseStatusLabel');
+  const elValTemp = document.getElementById('valTemperature');
+  const elValHum = document.getElementById('valHumidity');
+  const tagTempSource = document.getElementById('tempSourceTag');
+  const tagHumSource = document.getElementById('humSourceTag');
+  const elTempUpdate = document.getElementById('tempUpdateTime');
+  const nodeBadge = document.getElementById('nodeStatusFirebaseBadge');
+
+  let data = null;
+  let fetchError = null;
+
+  // 1. Direct fetch attempt to Firebase Realtime Database (/sensor/latest.json)
+  try {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 4500);
+    const res = await fetch(FIREBASE_RTDB_CONFIG.latestURL, {
+      signal: controller.signal,
+      cache: 'no-store'
+    });
+    clearTimeout(timeoutId);
+    if (res.ok) {
+      data = await res.json();
+    } else {
+      throw new Error(`HTTP ${res.status}`);
+    }
+  } catch (directErr) {
+    // 2. Fallback to server proxy (/api/firebase/sensor/latest)
+    try {
+      const res = await fetch(FIREBASE_RTDB_CONFIG.proxyLatestURL, { cache: 'no-store' });
+      if (res.ok) {
+        data = await res.json();
+      } else {
+        throw new Error(`Proxy HTTP ${res.status}`);
+      }
+    } catch (proxyErr) {
+      fetchError = directErr.message || proxyErr.message || 'Firebase unreachable';
+    }
+  }
+
+  // Requirement 4: Show error message if Firebase cannot be reached
+  if (!data || fetchError) {
+    AppState.firebaseLiveConnected = false;
+
+    if (alertBanner) {
+      alertBanner.style.display = 'flex';
+      alertBanner.classList.add('firebase-unreachable-banner');
+      alertBanner.style.background = 'rgba(239, 68, 68, 0.15)';
+      alertBanner.style.borderColor = '#EF4444';
+      alertBanner.style.color = '#FCA5A5';
+      if (alertIcon) {
+        alertIcon.className = 'fa-solid fa-triangle-exclamation';
+        alertIcon.style.color = '#EF4444';
+      }
+      if (alertText) {
+        alertText.innerHTML = '<strong>Firebase Realtime Database Unreachable:</strong> Failed to connect to <span style="font-family: monospace;">https://rce-smart-campus-default-rtdb.asia-southeast1.firebasedatabase.app</span>. Retrying in 5 seconds...';
+      }
+    }
+
+    if (dot) dot.className = 'firebase-status-dot offline';
+    if (label) label.textContent = 'FIREBASE: UNREACHABLE';
+    if (pill) pill.title = `Firebase Connection Error: ${fetchError || 'Could not reach server'}`;
+
+    if (nodeBadge) {
+      nodeBadge.className = 'item-badge offline';
+      nodeBadge.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> Unreachable';
+    }
+
+    if (tagTempSource) {
+      tagTempSource.className = 'source-tag offline';
+      tagTempSource.textContent = 'FIREBASE OFFLINE';
+    }
+    if (tagHumSource) {
+      tagHumSource.className = 'source-tag offline';
+      tagHumSource.textContent = 'FIREBASE OFFLINE';
+    }
+    return;
+  }
+
+  // Connection succeeded
+  AppState.firebaseLiveConnected = true;
+  AppState.lastFirebaseSensor = data;
+
+  // Clear / hide unreachable error banner if active or demo banner
+  if (alertBanner) {
+    if (alertBanner.classList.contains('firebase-unreachable-banner')) {
+      alertBanner.style.display = 'none';
+      alertBanner.classList.remove('firebase-unreachable-banner');
+    } else if (alertText && alertText.textContent.includes('Demo Mode')) {
+      alertBanner.style.display = 'none';
+    }
+  }
+
+  // Update status indicators
+  if (dot) dot.className = 'firebase-status-dot online';
+  if (label) label.textContent = 'FIREBASE: LIVE CONNECTED';
+  if (pill) pill.title = 'Firebase Realtime Database: Connected & Live Streaming';
+
+  if (nodeBadge) {
+    nodeBadge.className = 'item-badge online';
+    nodeBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Connected (Live)';
+  }
+
+  // Requirement 1: Show temp and humidity in the dashboard cards
+  const tempVal = typeof data.temp === 'number' ? data.temp : parseFloat(data.temp);
+  const humVal = typeof data.humidity === 'number' ? data.humidity : parseFloat(data.humidity);
+
+  if (elValTemp && !isNaN(tempVal)) {
+    elValTemp.textContent = tempVal.toFixed(1);
+  }
+  if (elValHum && !isNaN(humVal)) {
+    elValHum.textContent = humVal.toFixed(1);
+  }
+
+  // Source badges
+  if (tagTempSource) {
+    tagTempSource.className = 'source-tag';
+    tagTempSource.style.background = 'rgba(16, 185, 129, 0.15)';
+    tagTempSource.style.color = '#10B981';
+    tagTempSource.textContent = 'FIREBASE RTDB';
+  }
+  if (tagHumSource) {
+    tagHumSource.className = 'source-tag';
+    tagHumSource.style.background = 'rgba(16, 185, 129, 0.15)';
+    tagHumSource.style.color = '#10B981';
+    tagHumSource.textContent = 'FIREBASE RTDB';
+  }
+
+  // Requirement 2: Show the last update time (convert ts from seconds to a date/time)
+  if (data.ts !== undefined && data.ts !== null) {
+    const tsSec = Number(data.ts);
+    const tsMs = (tsSec > 1e11) ? tsSec : tsSec * 1000;
+    const updateDate = new Date(tsMs);
+
+    if (!isNaN(updateDate.getTime())) {
+      const dateStr = updateDate.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric'
+      });
+      const timeStr = updateDate.toLocaleTimeString('en-US', {
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+        hour12: true
+      });
+      const fullDateTime = `${dateStr}, ${timeStr}`;
+
+      if (elTempUpdate) {
+        elTempUpdate.textContent = fullDateTime;
+        elTempUpdate.title = `Hardware Sensor Timestamp: ${updateDate.toISOString()} (UNIX: ${tsSec})`;
+      }
+
+      const tempStatusText = document.getElementById('tempStatusText');
+      if (tempStatusText) {
+        tempStatusText.title = `Last Hardware Update: ${fullDateTime}`;
+      }
+
+      const statusLastHeard = document.getElementById('statusLastHeard');
+      if (statusLastHeard) statusLastHeard.textContent = fullDateTime;
+
+      const espHistLastHeard = document.getElementById('esp32HistoryLastHeard');
+      if (espHistLastHeard) espHistLastHeard.textContent = `Last telemetry: ${fullDateTime}`;
+    }
+  }
+
+  // Keep miniature displays, preview screen, and hardware cards in sync
+  if (!isNaN(tempVal)) {
+    const miniTemp = document.getElementById('miniLedTemp');
+    if (miniTemp) miniTemp.textContent = `${tempVal.toFixed(1)}°C`;
+    const fullTemp = document.getElementById('ledValTemp');
+    if (fullTemp) fullTemp.textContent = `${tempVal.toFixed(1)}°C`;
+    const compPhysTemp = document.getElementById('compPhysTemp');
+    if (compPhysTemp) compPhysTemp.textContent = `${tempVal.toFixed(1)} °C`;
+    const espLiveTemp = document.getElementById('esp32HistoryLiveTemp');
+    if (espLiveTemp) espLiveTemp.textContent = `${tempVal.toFixed(1)}°C`;
+  }
+
+  if (!isNaN(humVal)) {
+    const miniHum = document.getElementById('miniLedHum');
+    if (miniHum) miniHum.textContent = `${humVal.toFixed(1)}%`;
+    const fullHum = document.getElementById('ledValHum');
+    if (fullHum) fullHum.textContent = `${humVal.toFixed(1)}%`;
+    const compPhysHum = document.getElementById('compPhysHum');
+    if (compPhysHum) compPhysHum.textContent = `${humVal.toFixed(1)} %`;
+    const espLiveHum = document.getElementById('esp32HistoryLiveHum');
+    if (espLiveHum) espLiveHum.textContent = `${humVal.toFixed(1)}%`;
+  }
+
+  // RSSI / Wi-Fi Signal
+  if (data.rssi !== undefined && data.rssi !== null) {
+    const espDevId = document.getElementById('esp32HistoryDevId');
+    if (espDevId) espDevId.textContent = `Device: ESP32-RCE-01 • RSSI: ${data.rssi} dBm`;
+    const wifiRssi = document.getElementById('espWifiRssi');
+    if (wifiRssi) wifiRssi.textContent = `${data.rssi} dBm`;
+  }
+
+  const espHistConnBadge = document.getElementById('esp32HistoryConnBadge');
+  if (espHistConnBadge) {
+    espHistConnBadge.style.background = 'rgba(16, 185, 129, 0.15)';
+    espHistConnBadge.style.color = '#10B981';
+    espHistConnBadge.style.borderColor = '#10B981';
+    espHistConnBadge.innerHTML = '<i class="fa-solid fa-circle-check"></i> Physical Online (Firebase)';
+  }
+
+  const espHistConnState = document.getElementById('esp32HistoryConnState');
+  if (espHistConnState) {
+    espHistConnState.style.color = '#10B981';
+    espHistConnState.innerHTML = '<i class="fa-solid fa-circle-check"></i> Connected via Firebase RTDB';
+  }
+}
+
+function initFirebaseLiveTelemetry() {
+  // Immediate initial load
+  fetchFirebaseLatest();
+
+  // Requirement 1: Fetch /sensor/latest.json every 5 seconds
+  if (AppState.firebasePollInterval) {
+    clearInterval(AppState.firebasePollInterval);
+  }
+  AppState.firebasePollInterval = setInterval(fetchFirebaseLatest, 5000);
+
+  // Periodic refresh of trend chart history from /readings.json (every 15 seconds)
+  if (AppState.firebaseChartInterval) {
+    clearInterval(AppState.firebaseChartInterval);
+  }
+  AppState.firebaseChartInterval = setInterval(() => {
+    loadTrendChart();
+  }, 15000);
 }
 
 /* ==========================================================================

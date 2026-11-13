@@ -348,6 +348,43 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(data["paths"]["sensors"], "sensors/current")
         self.assertEqual(data["paths"]["display"], "display")
 
+    def test_firebase_proxy_endpoints(self):
+        """Verifies backend proxy routes for Firebase sensor/latest and readings."""
+        from unittest.mock import patch, MagicMock
+
+        # 1. Success case for /api/firebase/sensor/latest
+        mock_resp_latest = MagicMock()
+        mock_resp_latest.ok = True
+        mock_resp_latest.status_code = 200
+        mock_resp_latest.content = b'{"temp": 34.6, "humidity": 61.5, "rssi": -77, "ts": 1794557832}'
+
+        with patch("requests.get", return_value=mock_resp_latest):
+            res = self.client.get("/api/firebase/sensor/latest")
+            self.assertEqual(res.status_code, 200)
+            data = res.get_json()
+            self.assertEqual(data["temp"], 34.6)
+            self.assertEqual(data["humidity"], 61.5)
+            self.assertEqual(data["ts"], 1794557832)
+
+        # 2. Success case for /api/firebase/readings
+        mock_resp_readings = MagicMock()
+        mock_resp_readings.ok = True
+        mock_resp_readings.status_code = 200
+        mock_resp_readings.content = b'{"-P6Ir": {"temp": 32.2, "humidity": 49.4, "rssi": -71, "ts": 1794555889}}'
+
+        with patch("requests.get", return_value=mock_resp_readings):
+            res = self.client.get("/api/firebase/readings?limitToLast=10")
+            self.assertEqual(res.status_code, 200)
+            data = res.get_json()
+            self.assertIn("-P6Ir", data)
+
+        # 3. Upstream connection failure returns 502
+        with patch("requests.get", side_effect=Exception("Connection timed out")):
+            res = self.client.get("/api/firebase/sensor/latest")
+            self.assertEqual(res.status_code, 502)
+            data = res.get_json()
+            self.assertIn("error", data)
+
 
 if __name__ == "__main__":
     unittest.main()

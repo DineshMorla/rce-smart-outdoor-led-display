@@ -9,6 +9,7 @@ import time
 import functools
 import logging
 import hashlib
+import requests
 from datetime import datetime, timezone, timedelta
 from dotenv import load_dotenv
 from flask import (
@@ -310,9 +311,46 @@ def api_firebase_config():
         "region": "asia-southeast1",
         "paths": {
             "sensors": "sensors/current",
+            "latest": "sensor/latest",
+            "readings": "readings",
             "display": "display"
         }
     })
+
+
+@app.route("/api/firebase/sensor/latest", methods=["GET"])
+def api_firebase_sensor_latest():
+    """Proxies live sensor reading from Firebase Realtime Database (/sensor/latest.json)."""
+    base_url = os.getenv(
+        "FIREBASE_DATABASE_URL",
+        "https://rce-smart-campus-default-rtdb.asia-southeast1.firebasedatabase.app"
+    ).rstrip("/")
+    url = f"{base_url}/sensor/latest.json"
+    try:
+        resp = requests.get(url, timeout=5)
+        if resp.ok:
+            return Response(resp.content, status=resp.status_code, mimetype="application/json")
+        return jsonify({"error": "Firebase returned error", "status_code": resp.status_code}), resp.status_code
+    except Exception as e:
+        return jsonify({"error": "Failed to reach Firebase Realtime Database", "details": str(e)}), 502
+
+
+@app.route("/api/firebase/readings", methods=["GET"])
+def api_firebase_readings():
+    """Proxies historical readings from Firebase Realtime Database (/readings.json?orderBy=\"$key\"&limitToLast=30)."""
+    base_url = os.getenv(
+        "FIREBASE_DATABASE_URL",
+        "https://rce-smart-campus-default-rtdb.asia-southeast1.firebasedatabase.app"
+    ).rstrip("/")
+    limit = request.args.get("limitToLast", "30")
+    url = f'{base_url}/readings.json?orderBy="$key"&limitToLast={limit}'
+    try:
+        resp = requests.get(url, timeout=5)
+        if resp.ok:
+            return Response(resp.content, status=resp.status_code, mimetype="application/json")
+        return jsonify({"error": "Firebase returned error", "status_code": resp.status_code}), resp.status_code
+    except Exception as e:
+        return jsonify({"error": "Failed to reach Firebase Realtime Database", "details": str(e)}), 502
 
 
 # ------------------------------------------------------------------------------
