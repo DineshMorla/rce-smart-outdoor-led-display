@@ -311,6 +311,109 @@ body[data-theme="donezo_emerald"] .btn-primary:hover {
   border-color: #09472C;
 }
 
+/* Light Preset 10: BizLink Modern Minimal (Reference UI) */
+html[data-theme="bizlink_modern"],
+body[data-theme="bizlink_modern"] {
+  --bg-primary: #F6F7EF;
+  --bg-card: #FFFFFF;
+  --bg-card-hover: #FAFAFA;
+  --bg-sidebar: #FFFFFF;
+  --bg-header: #F6F7EF;
+  --bg-input: #FFFFFF;
+  --border-color: #E5E7EB;
+  --border-subtle: #F3F4F6;
+  --text-primary: #111111;
+  --text-secondary: #4B5563;
+  --text-muted: #6B7280;
+  --color-accent: #111111;
+  --color-accent-hover: #262626;
+  --color-accent-glow: rgba(17, 17, 17, 0.15);
+  --shadow-card: 0 4px 18px rgba(0, 0, 0, 0.04);
+}
+
+/* BizLink Specific Layout Elements */
+body[data-theme="bizlink_modern"] .app-sidebar {
+  background-color: #FFFFFF;
+  border-right: 1px solid #E5E7EB;
+}
+
+body[data-theme="bizlink_modern"] .app-header {
+  background-color: #F6F7EF;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+body[data-theme="bizlink_modern"] .nav-link {
+  color: #4B5563;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+body[data-theme="bizlink_modern"] .nav-link:hover {
+  background-color: #ECEEE4;
+  color: #111111;
+}
+
+body[data-theme="bizlink_modern"] .nav-link.active {
+  background-color: #ECEEE4;
+  color: #111111;
+  font-weight: 700;
+}
+
+body[data-theme="bizlink_modern"] .nav-badge {
+  background: #E5E7EB;
+  color: #111111;
+  font-weight: 700;
+}
+
+body[data-theme="bizlink_modern"] .nav-link.active .nav-badge {
+  background: #111111;
+  color: #FFFFFF;
+}
+
+body[data-theme="bizlink_modern"] .metric-card {
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
+  border-radius: 16px;
+}
+
+/* Hero primary metric card in dark obsidian matching "Prime Estate" card in BizLink */
+body[data-theme="bizlink_modern"] .metric-card:first-child {
+  background: #111111;
+  border-color: #111111;
+  color: #FFFFFF;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
+body[data-theme="bizlink_modern"] .metric-card:first-child .metric-label,
+body[data-theme="bizlink_modern"] .metric-card:first-child .source-tag,
+body[data-theme="bizlink_modern"] .metric-card:first-child .metric-unit,
+body[data-theme="bizlink_modern"] .metric-card:first-child .metric-subtext,
+body[data-theme="bizlink_modern"] .metric-card:first-child .status-indicator-text {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+body[data-theme="bizlink_modern"] .metric-card:first-child .metric-value {
+  color: #FFFFFF;
+}
+
+body[data-theme="bizlink_modern"] .metric-card:first-child .metric-icon {
+  background: rgba(255, 255, 255, 0.15);
+  color: #FFFFFF;
+}
+
+body[data-theme="bizlink_modern"] .btn-primary {
+  background: #111111;
+  border-color: #111111;
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+body[data-theme="bizlink_modern"] .btn-primary:hover {
+  background: #262626;
+  border-color: #262626;
+}
+
 /* -------------------------------------------------------------------------- */
 /* RESET & GLOBAL STYLES                                                      */
 /* -------------------------------------------------------------------------- */

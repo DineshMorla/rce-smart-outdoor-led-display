@@ -1973,7 +1973,8 @@ const THEME_PRESETS_META = {
   nordic_light: { dash_bg: '#F0F4F8', dash_card: '#FFFFFF', dash_text: '#0F172A', dash_accent: '#0284C7' },
   warm_sand: { dash_bg: '#FBF9F5', dash_card: '#FFFFFF', dash_text: '#292524', dash_accent: '#D97706' },
   mint_clean: { dash_bg: '#F0FDF4', dash_card: '#FFFFFF', dash_text: '#064E3B', dash_accent: '#059669' },
-  donezo_emerald: { dash_bg: '#F4F5F7', dash_card: '#FFFFFF', dash_text: '#111827', dash_accent: '#0D5C3A' }
+  donezo_emerald: { dash_bg: '#F4F5F7', dash_card: '#FFFFFF', dash_text: '#111827', dash_accent: '#0D5C3A' },
+  bizlink_modern: { dash_bg: '#F6F7EF', dash_card: '#FFFFFF', dash_text: '#111111', dash_accent: '#111111' }
 };
 
 function initAppearance() {

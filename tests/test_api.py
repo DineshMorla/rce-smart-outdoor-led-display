@@ -327,10 +327,11 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(sync_data["display"]["config"]["bg_color"], "#123456")
 
         # 4. Update theme on Device A and verify Device B sync
-        theme_res = self.client.post("/api/theme/reset", json={"preset_id": "nordic_light"})
+        theme_res = self.client.post("/api/theme/reset", json={"preset_id": "bizlink_modern"})
         self.assertEqual(theme_res.status_code, 200)
         theme_sync = self.client.get("/api/sync-state").get_json()
-        self.assertEqual(theme_sync["theme"]["preset_id"], "nordic_light")
+        self.assertEqual(theme_sync["theme"]["preset_id"], "bizlink_modern")
+        self.assertEqual(theme_sync["theme"]["theme"]["dash_bg"], "#F6F7EF")
 
         # Restore default theme so the database is kept clean
         self.client.post("/api/theme/reset", json={"preset_id": "rce_navy"})

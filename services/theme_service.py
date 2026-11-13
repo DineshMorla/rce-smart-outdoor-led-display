@@ -162,6 +162,21 @@ THEME_PRESETS = {
         "announcement_color": "#0D5C3A",
         "font_size": "medium",
         "alignment": "center"
+    },
+    "bizlink_modern": {
+        "name": "BizLink Modern Minimal",
+        "preset_id": "bizlink_modern",
+        "dash_bg": "#F6F7EF",
+        "dash_card": "#FFFFFF",
+        "dash_sidebar": "#FFFFFF",
+        "dash_text": "#111111",
+        "dash_accent": "#111111",
+        "led_bg": "#111111",
+        "led_text": "#FFFFFF",
+        "led_accent": "#F6F7EF",
+        "announcement_color": "#111111",
+        "font_size": "medium",
+        "alignment": "center"
     }
 }
 
