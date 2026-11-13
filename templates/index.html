@@ -20,9 +20,9 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   
   <!-- Custom Application Stylesheet -->
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261113_lock1">
   <!-- Weather-Reactive Ambient Effects Stylesheet -->
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/weather-effects.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/weather-effects.css') }}?v=20261113_lock1">
   {% if theme and theme.preset_id == 'custom' %}
   <style id="serverCustomThemeStyles">
     :root, body {
@@ -1949,17 +1949,17 @@ void loop() {
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <!-- RCE Firebase Realtime Client Service -->
-  <script src="{{ url_for('static', filename='js/firebase-service.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/firebase-service.js') }}?v=20261113_lock1"></script>
 
   <!-- Custom Application JavaScript -->
-  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}?v=20261113_lock1"></script>
 
   <!-- Weather-Reactive Ambient Effects Modules -->
-  <script src="{{ url_for('static', filename='js/weatherEffects/canvasRenderer.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/weatherEffects/skyRenderer.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/weatherEffects/audioManager.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/weatherEffects/effectsManager.js') }}"></script>
-  <script src="{{ url_for('static', filename='js/weatherEffects/demoSwitcher.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/weatherEffects/canvasRenderer.js') }}?v=20261113_lock1"></script>
+  <script src="{{ url_for('static', filename='js/weatherEffects/skyRenderer.js') }}?v=20261113_lock1"></script>
+  <script src="{{ url_for('static', filename='js/weatherEffects/audioManager.js') }}?v=20261113_lock1"></script>
+  <script src="{{ url_for('static', filename='js/weatherEffects/effectsManager.js') }}?v=20261113_lock1"></script>
+  <script src="{{ url_for('static', filename='js/weatherEffects/demoSwitcher.js') }}?v=20261113_lock1"></script>
 </body>
 </html>
 

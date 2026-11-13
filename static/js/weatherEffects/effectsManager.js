@@ -208,14 +208,15 @@
     // TRANSITION & CROSS-FADE LOGIC
     // ------------------------------------------------------------------------
     applyTheme(theme, isDemo = false) {
+      // STRICT LOCK: Ambient weather data must NEVER change dashboard background or themes.
+      // Effects can ONLY activate if explicitly triggered by the user via the demo simulator.
+      if (!isDemo) return;
       if (this.currentTheme === theme) return;
 
       const previousTheme = this.currentTheme;
       this.currentTheme = theme;
-      if (isDemo) {
-        this.isForcedDemo = true;
-        document.body.classList.add('weather-effects-active');
-      }
+      this.isForcedDemo = true;
+      document.body.classList.add('weather-effects-active');
 
       // Identify active and inactive layers for crossfade
       const currentLayer = this.activeLayerIndex === 0 ? this.layerA : this.layerB;
@@ -267,12 +268,8 @@
     }
 
     updateWeather(weatherData) {
-      if (this.isForcedDemo) {
-        // If user actively selected a demo state, don't overwrite until reset
-        return;
-      }
-      const theme = this.getWeatherTheme(weatherData);
-      this.applyTheme(theme, false);
+      // Disabled: Ambient weather data must NEVER alter the dashboard background or theme.
+      return;
     }
 
     resetDemoToLive(weatherData) {
