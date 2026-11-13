@@ -332,6 +332,9 @@ class TestAPI(unittest.TestCase):
         theme_sync = self.client.get("/api/sync-state").get_json()
         self.assertEqual(theme_sync["theme"]["preset_id"], "nordic_light")
 
+        # Restore default theme so the database is kept clean
+        self.client.post("/api/theme/reset", json={"preset_id": "rce_navy"})
+
     def test_firebase_config_endpoint(self):
         """Verifies /api/firebase-config provides public RTDB metadata for web clients."""
         res = self.client.get("/api/firebase-config")

@@ -5,6 +5,7 @@
 
 // Unique identifier for this client session to differentiate local vs remote laptop edits
 window.__RCE_CLIENT_ID__ = window.__RCE_CLIENT_ID__ || ('client_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now());
+window.__PAGE_LOAD_TIMESTAMP__ = Date.now();
 
 // Global Application State
 const AppState = {
@@ -1977,81 +1978,90 @@ function initAppearance() {
 async function loadTheme() {
   try {
     const res = await fetch('/api/theme');
-    if (!res.ok) return;
+    if (!res.ok) {
+      try {
+        const rawLocal = localStorage.getItem(STORAGE_KEYS.ACTIVE_THEME);
+        if (rawLocal) applyThemeObject(JSON.parse(rawLocal));
+      } catch (e) {}
+      return;
+    }
     const data = await res.json();
-    let theme = data.theme || {};
+    const theme = data.theme || {};
 
-    // Check localStorage fallback to ensure user customizations persist
+    // Keep localStorage backup updated with authoritative server theme
     try {
-      const rawLocal = localStorage.getItem(STORAGE_KEYS.ACTIVE_THEME);
-      if (rawLocal) {
-        const localTheme = JSON.parse(rawLocal);
-        theme = { ...theme, ...localTheme };
-      }
+      localStorage.setItem(STORAGE_KEYS.ACTIVE_THEME, JSON.stringify(theme));
     } catch (e) {}
 
-    if (theme.dash_bg) {
-      setVal('themeDashBg', theme.dash_bg);
-      const hex = document.getElementById('hexThemeDashBg');
-      if (hex) hex.textContent = theme.dash_bg.toUpperCase();
-    }
-    if (theme.dash_card) {
-      setVal('themeDashCard', theme.dash_card);
-      const hex = document.getElementById('hexThemeDashCard');
-      if (hex) hex.textContent = theme.dash_card.toUpperCase();
-    }
-    if (theme.dash_text) {
-      setVal('themeDashText', theme.dash_text);
-      const hex = document.getElementById('hexThemeDashText');
-      if (hex) hex.textContent = theme.dash_text.toUpperCase();
-    }
-    if (theme.dash_accent) {
-      setVal('themeDashAccent', theme.dash_accent);
-      const hex = document.getElementById('hexThemeDashAccent');
-      if (hex) hex.textContent = theme.dash_accent.toUpperCase();
-    }
-
-    if (theme.preset_id === 'custom') {
-      document.body.setAttribute('data-theme', 'custom');
-      document.documentElement.setAttribute('data-theme', 'custom');
-      [document.documentElement, document.body].forEach(el => {
-        if (theme.dash_bg) el.style.setProperty('--bg-primary', theme.dash_bg);
-        if (theme.dash_card) el.style.setProperty('--bg-card', theme.dash_card);
-        if (theme.dash_text) el.style.setProperty('--text-primary', theme.dash_text);
-        if (theme.dash_accent) el.style.setProperty('--color-accent', theme.dash_accent);
-        if (theme.dash_bg) el.style.setProperty('--bg-sidebar', theme.dash_bg);
-        if (theme.dash_card) el.style.setProperty('--bg-header', theme.dash_card);
-        if (theme.dash_bg) el.style.setProperty('--bg-input', theme.dash_bg);
-      });
-      document.querySelectorAll('.theme-preset-card').forEach(card => card.classList.remove('active'));
-    } else if (theme.preset_id) {
-      document.body.setAttribute('data-theme', theme.preset_id);
-      document.documentElement.setAttribute('data-theme', theme.preset_id);
-      const customProps = [
-        '--bg-primary', '--bg-card', '--bg-card-hover', '--text-primary',
-        '--text-secondary', '--text-muted', '--color-accent', '--bg-sidebar',
-        '--bg-header', '--bg-input', '--border-color', '--border-subtle'
-      ];
-      [document.documentElement, document.body].forEach(el => {
-        customProps.forEach(prop => el.style.removeProperty(prop));
-      });
-      document.querySelectorAll('.theme-preset-card').forEach(card => {
-        const isMatch = card.getAttribute('data-preset') === theme.preset_id;
-        card.classList.toggle('active', isMatch);
-        const btn = card.querySelector('.btn-apply-preset');
-        if (btn) {
-          btn.textContent = isMatch ? '✓ Active Theme' : (btn.getAttribute('data-default-text') || 'Apply Preset');
-          btn.className = isMatch ? 'btn btn-sm btn-primary btn-block btn-apply-preset' : 'btn btn-sm btn-outline btn-block btn-apply-preset';
-        }
-      });
-    }
+    applyThemeObject(theme);
   } catch (err) {
-    console.debug('Theme initialization tick');
+    console.debug('Theme initialization tick:', err);
+  }
+}
+
+function applyThemeObject(theme) {
+  if (!theme) return;
+
+  if (theme.dash_bg) {
+    setVal('themeDashBg', theme.dash_bg);
+    const hex = document.getElementById('hexThemeDashBg');
+    if (hex) hex.textContent = theme.dash_bg.toUpperCase();
+  }
+  if (theme.dash_card) {
+    setVal('themeDashCard', theme.dash_card);
+    const hex = document.getElementById('hexThemeDashCard');
+    if (hex) hex.textContent = theme.dash_card.toUpperCase();
+  }
+  if (theme.dash_text) {
+    setVal('themeDashText', theme.dash_text);
+    const hex = document.getElementById('hexThemeDashText');
+    if (hex) hex.textContent = theme.dash_text.toUpperCase();
+  }
+  if (theme.dash_accent) {
+    setVal('themeDashAccent', theme.dash_accent);
+    const hex = document.getElementById('hexThemeDashAccent');
+    if (hex) hex.textContent = theme.dash_accent.toUpperCase();
+  }
+
+  if (theme.preset_id === 'custom') {
+    document.body.setAttribute('data-theme', 'custom');
+    document.documentElement.setAttribute('data-theme', 'custom');
+    [document.documentElement, document.body].forEach(el => {
+      if (theme.dash_bg) el.style.setProperty('--bg-primary', theme.dash_bg);
+      if (theme.dash_card) el.style.setProperty('--bg-card', theme.dash_card);
+      if (theme.dash_text) el.style.setProperty('--text-primary', theme.dash_text);
+      if (theme.dash_accent) el.style.setProperty('--color-accent', theme.dash_accent);
+      if (theme.dash_bg) el.style.setProperty('--bg-sidebar', theme.dash_bg);
+      if (theme.dash_card) el.style.setProperty('--bg-header', theme.dash_card);
+      if (theme.dash_bg) el.style.setProperty('--bg-input', theme.dash_bg);
+    });
+    document.querySelectorAll('.theme-preset-card').forEach(card => card.classList.remove('active'));
+  } else if (theme.preset_id) {
+    const customProps = [
+      '--bg-primary', '--bg-card', '--bg-card-hover', '--text-primary',
+      '--text-secondary', '--text-muted', '--color-accent', '--bg-sidebar',
+      '--bg-header', '--bg-input', '--border-color', '--border-subtle'
+    ];
+    [document.documentElement, document.body].forEach(el => {
+      customProps.forEach(prop => el.style.removeProperty(prop));
+    });
+    document.body.setAttribute('data-theme', theme.preset_id);
+    document.documentElement.setAttribute('data-theme', theme.preset_id);
+    document.querySelectorAll('.theme-preset-card').forEach(card => {
+      const isMatch = card.getAttribute('data-preset') === theme.preset_id;
+      card.classList.toggle('active', isMatch);
+      const btn = card.querySelector('.btn-apply-preset');
+      if (btn) {
+        btn.textContent = isMatch ? '✓ Active Theme' : (btn.getAttribute('data-default-text') || 'Apply Preset');
+        btn.className = isMatch ? 'btn btn-sm btn-primary btn-block btn-apply-preset' : 'btn btn-sm btn-outline btn-block btn-apply-preset';
+      }
+    });
   }
 }
 
 async function applyThemePreset(presetId, shouldBroadcast = true) {
-  // 1. Instant optimistic application (zero latency, single click)
+  if (!presetId || presetId === 'custom') return;
+
   const meta = THEME_PRESETS_META[presetId];
   document.body.setAttribute('data-theme', presetId);
   document.documentElement.setAttribute('data-theme', presetId);
@@ -2093,7 +2103,7 @@ async function applyThemePreset(presetId, shouldBroadcast = true) {
     if (hexAccent) hexAccent.textContent = meta.dash_accent.toUpperCase();
   }
 
-  // 2. Persist to localStorage immediately
+  // Persist to localStorage immediately
   try {
     localStorage.setItem(STORAGE_KEYS.ACTIVE_THEME, JSON.stringify({ preset_id: presetId, ...(meta || {}) }));
   } catch (e) {}
@@ -2109,7 +2119,7 @@ async function applyThemePreset(presetId, shouldBroadcast = true) {
       }).catch(() => {});
     }
 
-    // 3. Persist to server in background
+    // Persist to server in background
     try {
       await fetch('/api/theme/reset', {
         method: 'POST',
@@ -2130,7 +2140,6 @@ async function saveCustomTheme() {
     dash_accent: getVal('themeDashAccent'),
     preset_id: 'custom'
   };
-
 
   try {
     localStorage.setItem(STORAGE_KEYS.ACTIVE_THEME, JSON.stringify(theme));
@@ -2156,7 +2165,13 @@ async function saveCustomTheme() {
       });
       document.querySelectorAll('.theme-preset-card').forEach(card => card.classList.remove('active'));
 
-// Custom theme saves exclusively to dashboard appearance
+      // Broadcast across laptops via Firebase Realtime Database
+      if (window.RCEFirebaseService && window.RCEFirebaseService.isInitialized) {
+        window.RCEFirebaseService.saveThemeSettings({
+          preset_id: 'custom',
+          senderId: window.__RCE_CLIENT_ID__
+        }).catch(() => {});
+      }
 
       showToast('Custom color palette saved permanently!', 'success');
       const btn = document.getElementById('btnSaveCustomTheme');
@@ -2590,6 +2605,16 @@ function initFirebaseIntegration() {
     if (thm.senderId && thm.senderId === window.__RCE_CLIENT_ID__) {
       return; // Ignore local echo from this device
     }
+    // Strictly ignore initial historical snapshot so Firebase never overrides current theme on load
+    if (thm.updatedAt && thm.updatedAt < window.__PAGE_LOAD_TIMESTAMP__) {
+      return;
+    }
+    if (thm.presetId === 'custom') {
+      fetch('/api/theme').then(r => r.json()).then(d => {
+        if (d && d.theme) applyThemeObject(d.theme);
+      }).catch(() => {});
+      return;
+    }
     if (thm.presetId && thm.presetId !== document.body.getAttribute('data-theme')) {
       applyThemePreset(thm.presetId, false);
       showToast(`Theme synchronized to "${thm.presetId.replace('_', ' ').toUpperCase()}" from another device`, 'info');
@@ -2635,13 +2660,23 @@ function initMultiLaptopSync() {
       if (data.theme) {
         const tu = data.theme.updated_at;
         const tp = data.theme.preset_id;
-        if (lastThmUpdated !== null && (tu !== lastThmUpdated || tp !== lastThmPreset)) {
-          if (tp && tp !== document.body.getAttribute('data-theme')) {
+        // On initial check, seed tracking state without triggering theme mutations
+        if (lastThmUpdated === null) {
+          lastThmUpdated = tu;
+          lastThmPreset = tp;
+        } else if (tu !== lastThmUpdated) {
+          // A genuinely new theme update occurred on the server!
+          lastThmUpdated = tu;
+          lastThmPreset = tp;
+          if (tp === 'custom') {
+            fetch('/api/theme').then(r => r.json()).then(d => {
+              if (d && d.theme) applyThemeObject(d.theme);
+            }).catch(() => {});
+          } else if (tp && tp !== document.body.getAttribute('data-theme')) {
             applyThemePreset(tp, false); // false = do not re-broadcast
+            showToast(`Theme updated to "${tp.replace('_', ' ').toUpperCase()}"`, 'info');
           }
         }
-        lastThmUpdated = tu;
-        lastThmPreset = tp;
       }
     } catch (e) {
       // Background poll fail silent

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="{{ (theme and theme.preset_id) or 'rce_navy' }}">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -23,8 +23,21 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <!-- Weather-Reactive Ambient Effects Stylesheet -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/weather-effects.css') }}">
+  {% if theme and theme.preset_id == 'custom' %}
+  <style id="serverCustomThemeStyles">
+    :root, body {
+      --bg-primary: {{ theme.dash_bg or '#0A192F' }};
+      --bg-card: {{ theme.dash_card or '#112240' }};
+      --text-primary: {{ theme.dash_text or '#F8FAFC' }};
+      --color-accent: {{ theme.dash_accent or '#F59E0B' }};
+      --bg-sidebar: {{ theme.dash_bg or '#0A192F' }};
+      --bg-header: {{ theme.dash_card or '#112240' }};
+      --bg-input: {{ theme.dash_bg or '#0A192F' }};
+    }
+  </style>
+  {% endif %}
 </head>
-<body class="dashboard-body" data-theme="rce_navy">
+<body class="dashboard-body" data-theme="{{ (theme and theme.preset_id) or 'rce_navy' }}">
 
   <!-- Mobile Overlay -->
   <div class="sidebar-overlay" id="sidebarOverlay"></div>
