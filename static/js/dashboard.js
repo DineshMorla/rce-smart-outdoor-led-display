@@ -476,11 +476,6 @@ async function fetchWeather() {
   const data = await res.json();
   AppState.lastWeather = data;
 
-  // Real-Time Ambient Weather Effects Trigger
-  if (window.WeatherEffects && typeof window.WeatherEffects.updateWeather === 'function') {
-    window.WeatherEffects.updateWeather(data);
-  }
-
   const geoOpenMeteoDate = document.getElementById('geoOpenMeteoDate');
   if (geoOpenMeteoDate && data.open_meteo_full_date) {
     geoOpenMeteoDate.textContent = data.open_meteo_full_date;
@@ -1884,7 +1879,8 @@ const THEME_PRESETS_META = {
   cyber_matrix: { dash_bg: '#040D1A', dash_card: '#0B1E36', dash_text: '#E0F2FE', dash_accent: '#00E5FF' },
   nordic_light: { dash_bg: '#F0F4F8', dash_card: '#FFFFFF', dash_text: '#0F172A', dash_accent: '#0284C7' },
   warm_sand: { dash_bg: '#FBF9F5', dash_card: '#FFFFFF', dash_text: '#292524', dash_accent: '#D97706' },
-  mint_clean: { dash_bg: '#F0FDF4', dash_card: '#FFFFFF', dash_text: '#064E3B', dash_accent: '#059669' }
+  mint_clean: { dash_bg: '#F0FDF4', dash_card: '#FFFFFF', dash_text: '#064E3B', dash_accent: '#059669' },
+  donezo_emerald: { dash_bg: '#F4F5F7', dash_card: '#FFFFFF', dash_text: '#111827', dash_accent: '#0D5C3A' }
 };
 
 function initAppearance() {

@@ -92,12 +92,17 @@ from services.announcement_service import announcement_service
 def check_admin_credentials(username: str, password: str) -> bool:
     """
     Validates administrative username and password credentials.
-    Supports official RCE college admin credentials and standard defaults case-insensitively.
+    Supports official RCE college admin credentials, mentor credentials, and standard defaults case-insensitively.
     """
     if not username or not password:
         return False
 
     clean_user = username.strip().lower()
+
+    # Mentor credentials (authorized administrator for project mentorship)
+    if clean_user == "maneesha" and password == "maneesha":
+        return True
+
     valid_users = {
         ADMIN_USERNAME.strip().lower(),
         "admin",
@@ -174,7 +179,12 @@ def login():
             session.clear()
             session.permanent = False  # Strictly session-scoped; closing browser mandates logging in again
             session["logged_in"] = True
-            session["username"] = "RCE ADMIN" if username.lower() in ("rce admin", "rce") else username
+            if username.lower() == "maneesha":
+                session["username"] = "Mentor Maneesha"
+            elif username.lower() in ("rce admin", "rce"):
+                session["username"] = "RCE ADMIN"
+            else:
+                session["username"] = username
             session["login_time"] = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             flash("Welcome to RCE Smart Display Admin Portal", "success")
             next_url = request.args.get("next") or url_for("dashboard")

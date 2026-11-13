@@ -147,6 +147,21 @@ THEME_PRESETS = {
         "announcement_color": "#059669",
         "font_size": "medium",
         "alignment": "center"
+    },
+    "donezo_emerald": {
+        "name": "Donezo Forest Emerald",
+        "preset_id": "donezo_emerald",
+        "dash_bg": "#F4F5F7",
+        "dash_card": "#FFFFFF",
+        "dash_sidebar": "#FFFFFF",
+        "dash_text": "#111827",
+        "dash_accent": "#0D5C3A",
+        "led_bg": "#0D5C3A",
+        "led_text": "#FFFFFF",
+        "led_accent": "#10B981",
+        "announcement_color": "#0D5C3A",
+        "font_size": "medium",
+        "alignment": "center"
     }
 }
 

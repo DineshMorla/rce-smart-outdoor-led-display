@@ -78,6 +78,17 @@ class TestAPI(unittest.TestCase):
         self.assertEqual(admin_resp.status_code, 200)
         self.assertIn(b"Dashboard Overview", admin_resp.data)
 
+        # Logout
+        self.client.get("/logout", follow_redirects=True)
+
+        # Mentor login with 'maneesha' and 'maneesha'
+        mentor_resp = self.client.post("/login", data={
+            "username": "maneesha",
+            "password": "maneesha"
+        }, follow_redirects=True)
+        self.assertEqual(mentor_resp.status_code, 200)
+        self.assertIn(b"Dashboard Overview", mentor_resp.data)
+
     def test_api_status_endpoint(self):
         response = self.client.get("/api/status")
         self.assertEqual(response.status_code, 200)

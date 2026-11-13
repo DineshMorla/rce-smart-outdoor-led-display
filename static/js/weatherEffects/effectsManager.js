@@ -85,7 +85,8 @@
         }
       });
 
-      document.body.classList.add('weather-effects-active');
+      // Only activate weather canvas visual effects when explicitly initiated in demo/simulator
+      // to ensure the user's dashboard theme in Appearance & Themes is strictly respected.
     }
 
     createContainerElements() {
@@ -211,7 +212,10 @@
 
       const previousTheme = this.currentTheme;
       this.currentTheme = theme;
-      if (isDemo) this.isForcedDemo = true;
+      if (isDemo) {
+        this.isForcedDemo = true;
+        document.body.classList.add('weather-effects-active');
+      }
 
       // Identify active and inactive layers for crossfade
       const currentLayer = this.activeLayerIndex === 0 ? this.layerA : this.layerB;
@@ -273,7 +277,15 @@
 
     resetDemoToLive(weatherData) {
       this.isForcedDemo = false;
-      this.updateWeather(weatherData);
+      this.currentTheme = null;
+      document.body.classList.remove('weather-effects-active');
+      document.body.removeAttribute('data-weather-state');
+      this.clearThemeClasses(this.layerA);
+      this.clearThemeClasses(this.layerB);
+      this.layerA.classList.remove('active');
+      this.layerB.classList.remove('active');
+      if (this.canvasRenderer) this.canvasRenderer.stop();
+      if (this.audioManager) this.audioManager.stopAll();
     }
 
     toggleAudio() {
