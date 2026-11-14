@@ -283,30 +283,62 @@
       }
 
       const payload = {
+        // Text & Messages (Both camelCase and snake_case for universal compatibility)
         announcement: String(displayConfig.announcement || displayConfig.announcement_text || displayConfig.main_title || '').trim(),
+        announcement_text: String(displayConfig.announcement || displayConfig.announcement_text || displayConfig.main_title || '').trim(),
         heading: String(displayConfig.heading || '').trim(),
         mainTitle: String(displayConfig.mainTitle || displayConfig.main_title || '').trim(),
+        main_title: String(displayConfig.mainTitle || displayConfig.main_title || '').trim(),
         secondaryMessage: String(displayConfig.secondaryMessage || displayConfig.secondary_message || '').trim(),
+        secondary_message: String(displayConfig.secondaryMessage || displayConfig.secondary_message || '').trim(),
         collegeName: String(displayConfig.collegeName || displayConfig.college_name || '').trim(),
-        backgroundColor: String(displayConfig.backgroundColor || displayConfig.bg_color || '#000000').trim(),
-        textColor: String(displayConfig.textColor || displayConfig.text_color || '#FFFFFF').trim(),
+        college_name: String(displayConfig.collegeName || displayConfig.college_name || '').trim(),
+        
+        // Colors & Appearance
+        backgroundColor: String(displayConfig.backgroundColor || displayConfig.bg_color || '#F5F6F8').trim(),
+        bg_color: String(displayConfig.backgroundColor || displayConfig.bg_color || '#F5F6F8').trim(),
+        textColor: String(displayConfig.textColor || displayConfig.text_color || '#1E242B').trim(),
+        text_color: String(displayConfig.textColor || displayConfig.text_color || '#1E242B').trim(),
         accentColor: String(displayConfig.accentColor || displayConfig.accent_color || '#D9531E').trim(),
-        displayEnabled: displayConfig.displayEnabled !== undefined ? Boolean(displayConfig.displayEnabled) : true,
+        accent_color: String(displayConfig.accentColor || displayConfig.accent_color || '#D9531E').trim(),
+        displayEnabled: displayConfig.displayEnabled !== undefined ? Boolean(displayConfig.displayEnabled) : (displayConfig.display_enabled !== undefined ? Boolean(displayConfig.display_enabled) : true),
+        display_enabled: displayConfig.displayEnabled !== undefined ? Boolean(displayConfig.displayEnabled) : (displayConfig.display_enabled !== undefined ? Boolean(displayConfig.display_enabled) : true),
         scrollSpeed: parseInt(displayConfig.scrollSpeed || displayConfig.scroll_speed, 10) || 5,
+        scroll_speed: parseInt(displayConfig.scrollSpeed || displayConfig.scroll_speed, 10) || 5,
         fontSize: String(displayConfig.fontSize || displayConfig.font_size || 'medium'),
+        font_size: String(displayConfig.fontSize || displayConfig.font_size || 'medium'),
         textAlignment: String(displayConfig.textAlignment || displayConfig.text_alignment || 'center'),
+        text_alignment: String(displayConfig.textAlignment || displayConfig.text_alignment || 'center'),
+        
+        // Toggles
         showDateTime: displayConfig.showDateTime !== undefined ? Boolean(displayConfig.showDateTime) : (displayConfig.show_datetime !== undefined ? Boolean(displayConfig.show_datetime) : true),
+        show_datetime: displayConfig.showDateTime !== undefined ? Boolean(displayConfig.showDateTime) : (displayConfig.show_datetime !== undefined ? Boolean(displayConfig.show_datetime) : true),
         showTemp: displayConfig.showTemp !== undefined ? Boolean(displayConfig.showTemp) : (displayConfig.show_temperature !== undefined ? Boolean(displayConfig.show_temperature) : true),
+        show_temperature: displayConfig.showTemp !== undefined ? Boolean(displayConfig.showTemp) : (displayConfig.show_temperature !== undefined ? Boolean(displayConfig.show_temperature) : true),
         showHum: displayConfig.showHum !== undefined ? Boolean(displayConfig.showHum) : (displayConfig.show_humidity !== undefined ? Boolean(displayConfig.show_humidity) : true),
+        show_humidity: displayConfig.showHum !== undefined ? Boolean(displayConfig.showHum) : (displayConfig.show_humidity !== undefined ? Boolean(displayConfig.show_humidity) : true),
         showRain: displayConfig.showRain !== undefined ? Boolean(displayConfig.showRain) : (displayConfig.show_rain_prob !== undefined ? Boolean(displayConfig.show_rain_prob) : true),
+        show_rain_prob: displayConfig.showRain !== undefined ? Boolean(displayConfig.showRain) : (displayConfig.show_rain_prob !== undefined ? Boolean(displayConfig.show_rain_prob) : true),
         showWeatherIcon: displayConfig.showWeatherIcon !== undefined ? Boolean(displayConfig.showWeatherIcon) : (displayConfig.show_weather_icon !== undefined ? Boolean(displayConfig.show_weather_icon) : true),
+        show_weather_icon: displayConfig.showWeatherIcon !== undefined ? Boolean(displayConfig.showWeatherIcon) : (displayConfig.show_weather_icon !== undefined ? Boolean(displayConfig.show_weather_icon) : true),
         showAnnouncement: displayConfig.showAnnouncement !== undefined ? Boolean(displayConfig.showAnnouncement) : (displayConfig.show_announcement !== undefined ? Boolean(displayConfig.show_announcement) : true),
+        show_announcement: displayConfig.showAnnouncement !== undefined ? Boolean(displayConfig.showAnnouncement) : (displayConfig.show_announcement !== undefined ? Boolean(displayConfig.show_announcement) : true),
+        
+        // College Title & Branding Box Colors
         collegeTitleColor: displayConfig.collegeTitleColor || displayConfig.college_title_color || '#DF5E06',
+        college_title_color: displayConfig.collegeTitleColor || displayConfig.college_title_color || '#DF5E06',
         collegeSubBg: displayConfig.collegeSubBg || displayConfig.college_sub_bg || '#155BB5',
+        college_sub_bg: displayConfig.collegeSubBg || displayConfig.college_sub_bg || '#155BB5',
         collegeSubColor: displayConfig.collegeSubColor || displayConfig.college_sub_color || '#FFFFFF',
+        college_sub_color: displayConfig.collegeSubColor || displayConfig.college_sub_color || '#FFFFFF',
         collegeAutoColor: displayConfig.collegeAutoColor || displayConfig.college_auto_color || '#C62828',
+        college_auto_color: displayConfig.collegeAutoColor || displayConfig.college_auto_color || '#C62828',
         collegeBoxBorder: displayConfig.collegeBoxBorder || displayConfig.college_box_border || '#D0D7DE',
+        college_box_border: displayConfig.collegeBoxBorder || displayConfig.college_box_border || '#D0D7DE',
         collegeBoxBg: displayConfig.collegeBoxBg || displayConfig.college_box_bg || '#FFFFFF',
+        college_box_bg: displayConfig.collegeBoxBg || displayConfig.college_box_bg || '#FFFFFF',
+        
+        // Sync Meta
         senderId: displayConfig.senderId || window.__RCE_CLIENT_ID__,
         version: Date.now(),
         updatedAt: Date.now()

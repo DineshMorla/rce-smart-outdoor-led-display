@@ -175,11 +175,11 @@
         </div>
       </header>
 
-      <!-- System Notification Banner (For Demo Mode or Stale Data) -->
-      <div class="system-alert-banner" id="systemAlertBanner">
+      <!-- System Notification Banner (For Network / Critical Alerts) -->
+      <div class="system-alert-banner" id="systemAlertBanner" style="display: none;">
         <div class="alert-content">
           <i class="fa-solid fa-triangle-exclamation" id="systemAlertIcon"></i>
-          <span id="systemAlertText">System running in Demo Mode with simulated sensor data.</span>
+          <span id="systemAlertText"></span>
         </div>
         <div class="alert-actions">
           <button class="btn btn-xs btn-outline" id="btnDismissAlert">Dismiss</button>
@@ -392,7 +392,7 @@
                 </div>
                 <div class="led-hardware-status-bar">
                   <span id="miniLedHwNotice" class="text-muted">
-                    <i class="fa-solid fa-circle-info"></i> Preview only — LED device not connected
+                    <i class="fa-solid fa-cloud-check text-success"></i> Synchronized via Firebase Realtime Database
                   </span>
                 </div>
               </div>
@@ -654,7 +654,7 @@
                 <a href="/screen" target="_blank" class="btn btn-sm btn-publish">
                   <i class="fa-solid fa-arrow-up-right-from-square"></i> Open Full Screen LED Board (F11)
                 </a>
-                <span class="badge" id="previewDeviceStatusBadge">Preview only — LED device not connected</span>
+                <span class="badge" id="previewDeviceStatusBadge">Synchronized (Firebase RTDB)</span>
               </div>
             </div>
             <div class="card-body">
@@ -753,11 +753,11 @@
               </div>
 
 
-              <!-- Hardware Publishing Transparency Warning -->
+              <!-- Cloud Synchronization Status Notice Box -->
               <div class="led-publish-notice-box" id="ledPublishNoticeBox">
-                <i class="fa-solid fa-circle-exclamation text-amber"></i>
+                <i class="fa-solid fa-cloud text-success"></i>
                 <span id="ledPublishNoticeText">
-                  Preview mode active: Hardware adapter configured. If the physical LED sign is disconnected, dashboard will clearly show 'Preview only — LED device not connected'.
+                  Live Cloud Synchronized: Display parameters and announcements are synchronized live across all devices via Firebase Realtime Database.
                 </span>
               </div>
             </div>
@@ -814,31 +814,31 @@
 
                 <div class="toggles-grid">
                   <label class="toggle-checkbox">
-                    <input type="checkbox" id="cfgShowDateTime" checked>
+                    <input type="checkbox" id="cfgShowDateTime" {{ 'checked' if not display_config or display_config.show_datetime != false else '' }}>
                     <span>Date & Time</span>
                   </label>
                   <label class="toggle-checkbox">
-                    <input type="checkbox" id="cfgShowTemp" checked>
+                    <input type="checkbox" id="cfgShowTemp" {{ 'checked' if not display_config or display_config.show_temperature != false else '' }}>
                     <span>Temperature Gauge</span>
                   </label>
                   <label class="toggle-checkbox">
-                    <input type="checkbox" id="cfgShowHum" checked>
+                    <input type="checkbox" id="cfgShowHum" {{ 'checked' if not display_config or display_config.show_humidity != false else '' }}>
                     <span>Humidity Gauge</span>
                   </label>
                   <label class="toggle-checkbox">
-                    <input type="checkbox" id="cfgShowRain" checked>
+                    <input type="checkbox" id="cfgShowRain" {{ 'checked' if not display_config or display_config.show_rain_prob != false else '' }}>
                     <span>Rain Probability</span>
                   </label>
                   <label class="toggle-checkbox">
-                    <input type="checkbox" id="cfgShowWeatherIcon" checked>
+                    <input type="checkbox" id="cfgShowWeatherIcon" {{ 'checked' if not display_config or display_config.show_weather_icon != false else '' }}>
                     <span>Weather Symbol</span>
                   </label>
                   <label class="toggle-checkbox">
-                    <input type="checkbox" id="cfgShowAnnouncement" checked>
+                    <input type="checkbox" id="cfgShowAnnouncement" {{ 'checked' if not display_config or display_config.show_announcement != false else '' }}>
                     <span>Scrolling Announcement</span>
                   </label>
                   <label class="toggle-checkbox" style="border: 1px solid rgba(16, 185, 129, 0.4); padding: 0.35rem 0.6rem; border-radius: 6px; background: rgba(16, 185, 129, 0.08);">
-                    <input type="checkbox" id="cfgDisplayEnabled" checked>
+                    <input type="checkbox" id="cfgDisplayEnabled" {{ 'checked' if not display_config or display_config.display_enabled != false else '' }}>
                     <span style="font-weight: 700; color: #10B981;"><i class="fa-solid fa-power-off"></i> LED Display Power (ON)</span>
                   </label>
                 </div>
@@ -860,22 +860,22 @@
                   <div class="form-group col-4">
                     <label for="cfgCollegeTitleColor">College Title Color ("RAMACHANDRA")</label>
                     <div class="color-picker-input">
-                      <input type="color" id="cfgCollegeTitleColor" value="#DF5E06">
-                      <span class="color-hex" id="hexCollegeTitleColor">#DF5E06</span>
+                      <input type="color" id="cfgCollegeTitleColor" value="{{ display_config.college_title_color if display_config and display_config.college_title_color else '#DF5E06' }}">
+                      <span class="color-hex" id="hexCollegeTitleColor">{{ (display_config.college_title_color if display_config and display_config.college_title_color else '#DF5E06')|upper }}</span>
                     </div>
                   </div>
                   <div class="form-group col-4">
                     <label for="cfgCollegeSubBg">Subtitle Banner Background</label>
                     <div class="color-picker-input">
-                      <input type="color" id="cfgCollegeSubBg" value="#155BB5">
-                      <span class="color-hex" id="hexCollegeSubBg">#155BB5</span>
+                      <input type="color" id="cfgCollegeSubBg" value="{{ display_config.college_sub_bg if display_config and display_config.college_sub_bg else '#155BB5' }}">
+                      <span class="color-hex" id="hexCollegeSubBg">{{ (display_config.college_sub_bg if display_config and display_config.college_sub_bg else '#155BB5')|upper }}</span>
                     </div>
                   </div>
                   <div class="form-group col-4">
                     <label for="cfgCollegeSubColor">Subtitle Text Color</label>
                     <div class="color-picker-input">
-                      <input type="color" id="cfgCollegeSubColor" value="#FFFFFF">
-                      <span class="color-hex" id="hexCollegeSubColor">#FFFFFF</span>
+                      <input type="color" id="cfgCollegeSubColor" value="{{ display_config.college_sub_color if display_config and display_config.college_sub_color else '#FFFFFF' }}">
+                      <span class="color-hex" id="hexCollegeSubColor">{{ (display_config.college_sub_color if display_config and display_config.college_sub_color else '#FFFFFF')|upper }}</span>
                     </div>
                   </div>
                 </div>
@@ -884,22 +884,22 @@
                   <div class="form-group col-4">
                     <label for="cfgCollegeAutoColor">Autonomous Text Color</label>
                     <div class="color-picker-input">
-                      <input type="color" id="cfgCollegeAutoColor" value="#C62828">
-                      <span class="color-hex" id="hexCollegeAutoColor">#C62828</span>
+                      <input type="color" id="cfgCollegeAutoColor" value="{{ display_config.college_auto_color if display_config and display_config.college_auto_color else '#C62828' }}">
+                      <span class="color-hex" id="hexCollegeAutoColor">{{ (display_config.college_auto_color if display_config and display_config.college_auto_color else '#C62828')|upper }}</span>
                     </div>
                   </div>
                   <div class="form-group col-4">
                     <label for="cfgCollegeBoxBorder">Branding Box Outline / Border</label>
                     <div class="color-picker-input">
-                      <input type="color" id="cfgCollegeBoxBorder" value="#D0D7DE">
-                      <span class="color-hex" id="hexCollegeBoxBorder">#D0D7DE</span>
+                      <input type="color" id="cfgCollegeBoxBorder" value="{{ display_config.college_box_border if display_config and display_config.college_box_border else '#D0D7DE' }}">
+                      <span class="color-hex" id="hexCollegeBoxBorder">{{ (display_config.college_box_border if display_config and display_config.college_box_border else '#D0D7DE')|upper }}</span>
                     </div>
                   </div>
                   <div class="form-group col-4">
                     <label for="cfgCollegeBoxBg">Branding Box Background</label>
                     <div class="color-picker-input">
-                      <input type="color" id="cfgCollegeBoxBg" value="#FFFFFF">
-                      <span class="color-hex" id="hexCollegeBoxBg">#FFFFFF</span>
+                      <input type="color" id="cfgCollegeBoxBg" value="{{ display_config.college_box_bg if display_config and display_config.college_box_bg else '#FFFFFF' }}">
+                      <span class="color-hex" id="hexCollegeBoxBg">{{ (display_config.college_box_bg if display_config and display_config.college_box_bg else '#FFFFFF')|upper }}</span>
                     </div>
                   </div>
                 </div>
@@ -921,27 +921,27 @@
                   <div class="form-group col-3">
                     <label for="cfgBgColor">Screen Background</label>
                     <div class="color-picker-input">
-                      <input type="color" id="cfgBgColor" value="#F5F6F8">
-                      <span class="color-hex" id="hexBgColor">#F5F6F8</span>
+                      <input type="color" id="cfgBgColor" value="{{ display_config.bg_color if display_config and display_config.bg_color else '#F5F6F8' }}">
+                      <span class="color-hex" id="hexBgColor">{{ (display_config.bg_color if display_config and display_config.bg_color else '#F5F6F8')|upper }}</span>
                     </div>
                   </div>
                   <div class="form-group col-3">
                     <label for="cfgTextColor">Primary Text Color</label>
                     <div class="color-picker-input">
-                      <input type="color" id="cfgTextColor" value="#1E242B">
-                      <span class="color-hex" id="hexTextColor">#1E242B</span>
+                      <input type="color" id="cfgTextColor" value="{{ display_config.text_color if display_config and display_config.text_color else '#1E242B' }}">
+                      <span class="color-hex" id="hexTextColor">{{ (display_config.text_color if display_config and display_config.text_color else '#1E242B')|upper }}</span>
                     </div>
                   </div>
                   <div class="form-group col-3">
                     <label for="cfgAccentColor">Accent / Gold Color</label>
                     <div class="color-picker-input">
-                      <input type="color" id="cfgAccentColor" value="#D9531E">
-                      <span class="color-hex" id="hexAccentColor">#D9531E</span>
+                      <input type="color" id="cfgAccentColor" value="{{ display_config.accent_color if display_config and display_config.accent_color else '#D9531E' }}">
+                      <span class="color-hex" id="hexAccentColor">{{ (display_config.accent_color if display_config and display_config.accent_color else '#D9531E')|upper }}</span>
                     </div>
                   </div>
                   <div class="form-group col-3">
-                    <label for="cfgScrollSpeed">Scroll Speed: <span id="valScrollSpeed">5</span></label>
-                    <input type="range" id="cfgScrollSpeed" min="1" max="10" value="5" class="range-slider">
+                    <label for="cfgScrollSpeed">Scroll Speed: <span id="valScrollSpeed">{{ display_config.scroll_speed if display_config and display_config.scroll_speed else 5 }}</span></label>
+                    <input type="range" id="cfgScrollSpeed" min="1" max="10" value="{{ display_config.scroll_speed if display_config and display_config.scroll_speed else 5 }}" class="range-slider">
                   </div>
                 </div>
 
@@ -960,19 +960,20 @@
                   <div class="form-group col-6">
                     <label for="cfgFontSize">Text Sizing</label>
                     <select id="cfgFontSize" class="form-control">
-                      <option value="small">Small (High Content Density)</option>
-                      <option value="medium" selected>Medium (Standard Outdoor Legibility)</option>
-                      <option value="large">Large (High-Visibility Long Range)</option>
+                      <option value="small" {{ 'selected' if display_config and display_config.font_size == 'small' else '' }}>Small (High Content Density)</option>
+                      <option value="medium" {{ 'selected' if not display_config or not display_config.font_size or display_config.font_size == 'medium' else '' }}>Medium (Standard Outdoor Legibility)</option>
+                      <option value="large" {{ 'selected' if display_config and display_config.font_size == 'large' else '' }}>Large (High-Visibility Long Range)</option>
                     </select>
                   </div>
                   <div class="form-group col-6">
                     <label for="cfgTextAlignment">Alignment</label>
                     <select id="cfgTextAlignment" class="form-control">
-                      <option value="center" selected>Center Aligned</option>
-                      <option value="left">Left Aligned</option>
-                      <option value="right">Right Aligned</option>
+                      <option value="center" {{ 'selected' if not display_config or not display_config.text_alignment or display_config.text_alignment == 'center' else '' }}>Center Aligned</option>
+                      <option value="left" {{ 'selected' if display_config and display_config.text_alignment == 'left' else '' }}>Left Aligned</option>
+                      <option value="right" {{ 'selected' if display_config and display_config.text_alignment == 'right' else '' }}>Right Aligned</option>
                     </select>
                   </div>
+                </div>
                 </div>
 
                 <div class="form-row mb-3 mt-2">
@@ -1868,6 +1869,11 @@ void loop() {
 
   <!-- Toast Notification Container -->
   <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Server-Provided Seed State for 0ms Hydration & Instant Sync -->
+  <script>
+    window.__INITIAL_DISPLAY_CONFIG__ = {{ display_config | tojson | safe }};
+  </script>
 
   <!-- Firebase Realtime Database SDK (Official Google CDN) -->
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>

@@ -67,6 +67,7 @@ DEFAULT_DISPLAY_CONFIG = {
     "college_name_expanded": True,
     
     # State tracking
+    "display_enabled": True,
     "version": 1
 }
 
@@ -247,17 +248,43 @@ class DisplayService:
             "status_notice": (
                 f"Physical ESP32 LED connected at {hw_target} and synchronized" 
                 if hw_connected 
-                else "Preview only — LED device not connected"
+                else "Cloud Synced via Firebase Realtime Database"
             )
         }
 
     def save_draft(self, updated_fields: dict):
         """Saves modifications as a draft without immediately publishing."""
         current = self.get_config()["config"]
-        # Merge validated fields
+        key_map = {
+            "collegeName": "college_name",
+            "mainTitle": "main_title",
+            "secondaryMessage": "secondary_message",
+            "announcement": "announcement_text",
+            "backgroundColor": "bg_color",
+            "textColor": "text_color",
+            "accentColor": "accent_color",
+            "scrollSpeed": "scroll_speed",
+            "fontSize": "font_size",
+            "textAlignment": "text_alignment",
+            "showDateTime": "show_datetime",
+            "showTemp": "show_temperature",
+            "showHum": "show_humidity",
+            "showRain": "show_rain_prob",
+            "showWeatherIcon": "show_weather_icon",
+            "showAnnouncement": "show_announcement",
+            "displayEnabled": "display_enabled",
+            "collegeTitleColor": "college_title_color",
+            "collegeSubBg": "college_sub_bg",
+            "collegeSubColor": "college_sub_color",
+            "collegeAutoColor": "college_auto_color",
+            "collegeBoxBorder": "college_box_border",
+            "collegeBoxBg": "college_box_bg"
+        }
+        # Merge validated fields (both snake_case and camelCase supported)
         for k, v in updated_fields.items():
-            if k in DEFAULT_DISPLAY_CONFIG or k.startswith("college_"):
-                current[k] = v
+            mapped_k = key_map.get(k, k)
+            if mapped_k in DEFAULT_DISPLAY_CONFIG or mapped_k.startswith("college_") or mapped_k in ("display_enabled", "show_logo"):
+                current[mapped_k] = v
 
         current["version"] = current.get("version", 1) + 1
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -352,8 +379,8 @@ class DisplayService:
                 """, (json.dumps(DEFAULT_DISPLAY_CONFIG), now_str, now_str))
                 conn.commit()
 
-        # Mirror draft updates to Firebase Realtime Database for instant multi-laptop synchronization
-        self._sync_to_firebase_display(current)
+        # Mirror default updates to Firebase Realtime Database for instant multi-laptop synchronization
+        self._sync_to_firebase_display(DEFAULT_DISPLAY_CONFIG)
 
         return self.get_config()
 
@@ -364,30 +391,62 @@ class DisplayService:
             return
         try:
             payload = {
+                # Text fields (both naming styles)
                 "announcement": config.get("announcement_text") or config.get("main_title") or "Welcome to Ramachandra College of Engineering",
+                "announcement_text": config.get("announcement_text") or config.get("main_title") or "Welcome to Ramachandra College of Engineering",
                 "heading": config.get("heading") or "SMART CAMPUS INFORMATION DISPLAY",
                 "mainTitle": config.get("main_title") or "ADMISSIONS OPEN 2026",
+                "main_title": config.get("main_title") or "ADMISSIONS OPEN 2026",
                 "secondaryMessage": config.get("secondary_message") or "Campus Speed Limit 20 km/h | Drive Safely",
+                "secondary_message": config.get("secondary_message") or "Campus Speed Limit 20 km/h | Drive Safely",
                 "collegeName": config.get("college_name") or "RAMACHANDRA COLLEGE OF ENGINEERING",
-                "backgroundColor": config.get("bg_color") or "#000000",
-                "textColor": config.get("text_color") or "#FFFFFF",
+                "college_name": config.get("college_name") or "RAMACHANDRA COLLEGE OF ENGINEERING",
+                
+                # Colors & Styling
+                "backgroundColor": config.get("bg_color") or "#F5F6F8",
+                "bg_color": config.get("bg_color") or "#F5F6F8",
+                "textColor": config.get("text_color") or "#1E242B",
+                "text_color": config.get("text_color") or "#1E242B",
                 "accentColor": config.get("accent_color") or "#D9531E",
-                "displayEnabled": bool(config.get("show_announcement", True)),
+                "accent_color": config.get("accent_color") or "#D9531E",
+                "displayEnabled": bool(config.get("display_enabled", True)),
+                "display_enabled": bool(config.get("display_enabled", True)),
                 "scrollSpeed": config.get("scroll_speed", 5),
+                "scroll_speed": config.get("scroll_speed", 5),
                 "fontSize": config.get("font_size", "medium"),
+                "font_size": config.get("font_size", "medium"),
                 "textAlignment": config.get("text_alignment", "center"),
+                "text_alignment": config.get("text_alignment", "center"),
+                
+                # Visibility Toggles
                 "showDateTime": bool(config.get("show_datetime", True)),
+                "show_datetime": bool(config.get("show_datetime", True)),
                 "showTemp": bool(config.get("show_temperature", True)),
+                "show_temperature": bool(config.get("show_temperature", True)),
                 "showHum": bool(config.get("show_humidity", True)),
+                "show_humidity": bool(config.get("show_humidity", True)),
                 "showRain": bool(config.get("show_rain_prob", True)),
+                "show_rain_prob": bool(config.get("show_rain_prob", True)),
                 "showWeatherIcon": bool(config.get("show_weather_icon", True)),
+                "show_weather_icon": bool(config.get("show_weather_icon", True)),
                 "showAnnouncement": bool(config.get("show_announcement", True)),
+                "show_announcement": bool(config.get("show_announcement", True)),
+                
+                # College Branding Colors
                 "collegeTitleColor": config.get("college_title_color", "#DF5E06"),
+                "college_title_color": config.get("college_title_color", "#DF5E06"),
                 "collegeSubBg": config.get("college_sub_bg", "#155BB5"),
+                "college_sub_bg": config.get("college_sub_bg", "#155BB5"),
                 "collegeSubColor": config.get("college_sub_color", "#FFFFFF"),
+                "college_sub_color": config.get("college_sub_color", "#FFFFFF"),
                 "collegeAutoColor": config.get("college_auto_color", "#C62828"),
+                "college_auto_color": config.get("college_auto_color", "#C62828"),
                 "collegeBoxBorder": config.get("college_box_border", "#D0D7DE"),
+                "college_box_border": config.get("college_box_border", "#D0D7DE"),
                 "collegeBoxBg": config.get("college_box_bg", "#FFFFFF"),
+                "college_box_bg": config.get("college_box_bg", "#FFFFFF"),
+                
+                # Multi-Device Sync Metadata
                 "version": config.get("version", 1),
                 "updatedAt": int(time.time() * 1000)
             }

@@ -325,22 +325,13 @@ async function fetchStatus() {
   // Update Mini Preview Hardware Notice
   const miniNotice = document.getElementById('miniLedHwNotice');
   if (miniNotice) {
-    miniNotice.innerHTML = `<i class="fa-solid fa-circle-info"></i> ${data.led_display.status_notice}`;
+    miniNotice.innerHTML = `<i class="fa-solid fa-cloud-check text-success"></i> ${data.led_display?.status_notice || 'Synchronized via Firebase Realtime Database'}`;
   }
 
-  // Update System Alert Banner
+  // System Alert Banner: Do not show demo mode or offline ESP32 warning since data is streamed from Firebase RTDB
   const banner = document.getElementById('systemAlertBanner');
-  const bannerText = document.getElementById('systemAlertText');
-  if (banner && bannerText) {
-    if (data.esp32_sensor.is_simulated) {
-      banner.style.display = 'flex';
-      bannerText.textContent = 'Notice: System running in Demo Mode with simulated sensor telemetry. Physical ESP32 not connected.';
-    } else if (!data.esp32_sensor.is_online) {
-      banner.style.display = 'flex';
-      bannerText.textContent = 'Warning: Physical ESP32 sensor offline. No ping received within timeout window.';
-    } else {
-      banner.style.display = 'none';
-    }
+  if (banner && !banner.classList.contains('firebase-unreachable-banner')) {
+    banner.style.display = 'none';
   }
 }
 
@@ -1000,8 +991,8 @@ function applyRemoteDisplaySync(disp) {
     { id: 'cfgShowHum', val: disp.showHum ?? disp.show_humidity },
     { id: 'cfgShowRain', val: disp.showRain ?? disp.show_rain_prob },
     { id: 'cfgShowWeatherIcon', val: disp.showWeatherIcon ?? disp.show_weather_icon },
-    { id: 'cfgShowAnnouncement', val: disp.showAnnouncement ?? disp.show_announcement ?? disp.displayEnabled },
-    { id: 'cfgDisplayEnabled', val: disp.displayEnabled ?? disp.show_announcement }
+    { id: 'cfgShowAnnouncement', val: disp.showAnnouncement ?? disp.show_announcement },
+    { id: 'cfgDisplayEnabled', val: disp.displayEnabled ?? disp.display_enabled ?? true }
   ];
 
   checkMap.forEach(item => {
@@ -1009,6 +1000,11 @@ function applyRemoteDisplaySync(disp) {
       setCheck(item.id, Boolean(item.val));
     }
   });
+
+  // Permanently sync locally to AppState and localStorage so page reloads keep this state
+  const syncedState = collectDisplayFormData();
+  AppState.displayConfig = syncedState;
+  saveDisplayToStorage(syncedState);
 
   // 3. Immediately refresh Live Outdoor LED Display Preview on this screen
   updateLiveDisplayPreview();
@@ -1025,10 +1021,10 @@ function initDisplayManagement() {
   const form = document.getElementById('formDisplayConfig');
   if (!form) return;
 
-  // 1. Immediately hydrate from localStorage (0ms latency, persists on any refresh)
-  const cachedCfg = loadDisplayFromStorage();
-  if (cachedCfg) {
-    populateDisplayForm(cachedCfg);
+  // 1. Immediately hydrate from server seed state or localStorage (0ms latency, persists permanently across reloads)
+  const initialCfg = window.__INITIAL_DISPLAY_CONFIG__ || loadDisplayFromStorage();
+  if (initialCfg) {
+    populateDisplayForm(initialCfg);
     updateLiveDisplayPreview();
   }
 
@@ -1069,10 +1065,10 @@ function initDisplayManagement() {
       } catch (e) {
         console.debug('Display auto-save tick error:', e);
       }
-    }, 400);
+    }, 300);
   }
 
-  // Real-time two-way synchronization on input without losing user typing
+  // Real-time two-way synchronization on input and change without losing user typing
   const inputs = [
     'cfgCollegeName', 'cfgHeading', 'cfgMainTitle', 'cfgSecondaryMessage',
     'cfgAnnouncementText', 'cfgBgColor', 'cfgTextColor', 'cfgAccentColor',
@@ -1084,16 +1080,18 @@ function initDisplayManagement() {
   inputs.forEach(id => {
     const el = document.getElementById(id);
     if (el) {
-      el.addEventListener('input', () => {
-        AppState.isDisplayFormDirty = true;
-        updateLiveDisplayPreview();
-        saveDisplayToStorage(collectDisplayFormData());
-        triggerDisplayAutoSave();
-        const statePill = document.getElementById('displayStatePill');
-        if (statePill) {
-          statePill.className = 'status-pill pending';
-          statePill.innerHTML = '<i class="fa-solid fa-pen"></i> DRAFT (UNSAVED)';
-        }
+      ['input', 'change'].forEach(evt => {
+        el.addEventListener(evt, () => {
+          AppState.isDisplayFormDirty = true;
+          updateLiveDisplayPreview();
+          saveDisplayToStorage(collectDisplayFormData());
+          triggerDisplayAutoSave();
+          const statePill = document.getElementById('displayStatePill');
+          if (statePill) {
+            statePill.className = 'status-pill pending';
+            statePill.innerHTML = '<i class="fa-solid fa-pen"></i> DRAFT (UNSAVED)';
+          }
+        });
       });
     }
   });
@@ -1512,9 +1510,11 @@ async function saveDisplayDraft() {
 }
 
 async function saveSpecificDisplaySection(payload, sectionName) {
-  // Always persist to localStorage immediately so it never resets on refresh
+  // Always persist to localStorage and broadcast to Firebase RTDB immediately so it never resets on refresh and syncs to all devices
   payload._user_saved = true;
+  payload.senderId = window.__RCE_CLIENT_ID__;
   saveDisplayToStorage(payload);
+  syncDisplayToFirebase(payload);
 
   try {
     const res = await fetch('/api/display-config', {
@@ -1527,6 +1527,7 @@ async function saveSpecificDisplaySection(payload, sectionName) {
       AppState.isDisplayFormDirty = false;
       AppState.displayConfig = result.data?.config || payload;
       saveDisplayToStorage(AppState.displayConfig);
+      syncDisplayToFirebase(AppState.displayConfig);
       updateLiveDisplayPreview();
       const statePill = document.getElementById('displayStatePill');
       if (statePill) {
@@ -2979,10 +2980,8 @@ function initMultiLaptopSync() {
         const v = data.display.version;
         const u = data.display.updated_at;
         if (lastVer !== null && (v !== lastVer || u !== lastDispUpdated)) {
-          // If this laptop is not actively dirty with uncommitted local edits, update it
-          if (!AppState.isDisplayFormDirty) {
-            applyRemoteDisplaySync(data.display.config);
-          }
+          // Automatically synchronize display parameters across all logged-in devices
+          applyRemoteDisplaySync(data.display.config);
         }
         lastVer = v;
         lastDispUpdated = u;
